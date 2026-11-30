@@ -95,8 +95,8 @@ async fn write_file(path: String, content: String, crlf: bool, bom: bool, state:
 }
 
 #[tauri::command]
-async fn create_file(path: String, state: State<'_, AppState>) -> Result<FileData, String> {
-    files::create(Path::new(&path))?;
+async fn create_file(path: String, exclusive: bool, state: State<'_, AppState>) -> Result<FileData, String> {
+    files::create(Path::new(&path), exclusive)?;
     read_file(path, state).await
 }
 

@@ -50,7 +50,8 @@ export const api = {
   readFile: (path: string) => call<FileData>('read_file', { path }),
   writeFile: (path: string, content: string, crlf: boolean, bom: boolean) =>
     call<number>('write_file', { path, content, crlf, bom }),
-  createFile: (path: string) => call<FileData>('create_file', { path }),
+  /** `exclusive` : refuse si le fichier existe déjà (sinon il est simplement ouvert). */
+  createFile: (path: string, exclusive = false) => call<FileData>('create_file', { path, exclusive }),
   forgetFile: (path: string) => call<void>('forget_file', { path }),
   render: (path: string | null, content: string, strictLineBreaks: boolean) =>
     call<string>('render_markdown', { path, content, strictLineBreaks }),

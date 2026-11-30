@@ -242,16 +242,22 @@
   border-inline-start: 1px solid var(--indentation-guide);
 }
 .markdown-rendered li.task-list-item {
+  position: relative;
   list-style: none;
 }
 .markdown-rendered .task-list-item-checkbox {
   appearance: none;
   -webkit-appearance: none;
-  position: relative;
+  /* Hors du texte, dans la marge : toutes les lignes de la tâche partent du même bord, et le texte
+     reste à côté de la case quand une ligne vide sépare les tâches (paragraphes). */
+  position: absolute;
+  top: calc((1em * var(--line-height-normal) - 15px) / 2);
+  left: calc(-0.5em - 15px);
+  box-sizing: border-box;
   width: 15px;
   height: 15px;
-  margin: 0 0.45em 0 -1.35em;
-  vertical-align: -0.15em;
+  margin: 0;
+  font-size: inherit;
   border: 1px solid var(--text-faint);
   border-radius: 4px;
   background: transparent;

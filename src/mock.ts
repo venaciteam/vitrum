@@ -18,8 +18,14 @@ export async function mockCall<T>(cmd: string, args: Record<string, unknown>): P
   switch (cmd) {
     case 'startup_files':
       return r([`${DIR}\\Exemple.md`]);
+    case 'create_file': {
+      const path = String(args.path);
+      const taken = [...files.keys(), `${DIR}\\Journal.md`].some((p) => p.toLowerCase() === path.toLowerCase());
+      if (taken && args.exclusive) throw `« ${path.split('\\').pop()} » existe déjà dans ce dossier.`;
+      if (!taken) files.set(path, '');
+      return r(data(path));
+    }
     case 'read_file':
-    case 'create_file':
       return r(data(String(args.path)));
     case 'write_file':
       files.set(String(args.path), String(args.content));
@@ -28,12 +34,15 @@ export async function mockCall<T>(cmd: string, args: Record<string, unknown>): P
       return r(String(args.content) === sample ? sampleHtml : `<p>${String(args.content).slice(0, 2000)}</p>`);
     case 'resolve_link':
       return r(null);
-    case 'list_dir':
+    case 'list_dir': {
+      const dir = String(args.path);
+      const parent = (p: string) => p.slice(0, p.lastIndexOf('\\'));
+      const notes = [...files.keys(), `${DIR}\\Journal.md`].filter((p) => parent(p) === dir).sort();
       return r([
-        { name: 'Archives', path: `${DIR}\\Archives`, isDir: true },
-        { name: 'Exemple.md', path: `${DIR}\\Exemple.md`, isDir: false },
-        { name: 'Journal.md', path: `${DIR}\\Journal.md`, isDir: false },
+        ...(dir === DIR ? [{ name: 'Archives', path: `${DIR}\\Archives`, isDir: true }] : []),
+        ...notes.map((p) => ({ name: p.split('\\').pop() ?? p, path: p, isDir: false })),
       ] satisfies DirEntry[]);
+    }
     case 'default_app_status':
       return r({ platform: 'windows', registered: false, isDefault: false } satisfies DefaultAppStatus);
     default:

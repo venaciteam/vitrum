@@ -31,7 +31,8 @@ Vitrum n'est pas signé : le message du système au premier lancement et les ét
 ## Ce que fait Vitrum
 
 - **Mode lecture** : rendu final comme dans Obsidian (propriétés du front matter, callouts repliables, tableaux, tâches cochables, `==surlignage==`, `#tags`, notes de bas de page, formules `$…$`, diagrammes Mermaid, code coloré, images locales et `![[intégrations]]`, commentaires `%%…%%` masqués).
-- **Mode édition** : Markdown brut coloré (CodeMirror, comme Obsidian), enregistrement automatique après une seconde (désactivable). `Ctrl+E` bascule entre les deux modes en gardant sous les yeux le texte qu'on lisait.
+- **Mode édition** : Markdown brut coloré (CodeMirror, comme Obsidian), enregistrement automatique après une seconde (désactivable). `Ctrl+E` bascule entre les deux modes en gardant sous les yeux le texte qu'on lisait. Entrée continue la liste, la tâche ou la citation ; sur un élément vide, elle en sort.
+- **Nouvelle note** : clic droit sur un dossier du panneau de fichiers (ou bouton en haut du panneau), taper le nom, Entrée. `Ctrl+N` fait de même en laissant choisir l'emplacement.
 - **Zoom du contenu** (la note, pas l'interface) : `Ctrl` + `+` / `-` / `0`, Ctrl + molette, pincement du trackpad ou du pavé tactile, menu « … » de l'onglet, et menu « Présentation » sur Mac. Le pourcentage est retenu et s'affiche dans la barre d'état.
 - **Dossiers favoris** : clic droit sur un dossier du panneau de fichiers, « Ajouter aux favoris ». Ils restent en haut du panneau d'un lancement à l'autre.
 - Onglets, panneau des fichiers du dossier de la note, plan du document, recherche (`Ctrl+F`), thème clair ou sombre, glisser-déposer de fichiers sur la fenêtre.
@@ -112,6 +113,7 @@ npm install
 npm run dev           # l'interface seule dans un navigateur, avec un faux cœur (pratique pour l'apparence)
 npm run tauri dev     # l'application complète en développement
 npm run tauri build   # version finale et installateur
+npm test              # tests de l'éditeur (Node.js 22.18 ou plus récent)
 cargo test            # dans src-tauri : tests du moteur Markdown
 ```
 
@@ -124,6 +126,7 @@ Organisation du code :
 | `src-tauri/` | le cœur en Rust (Tauri 2) : lecture et écriture des fichiers, rendu Markdown façon Obsidian (comrak et retouches de l'arbre), recherche des notes et images liées, surveillance des fichiers ouverts, protocole `vmedia` pour les médias locaux, instance unique, association des `.md` |
 | `src-tauri/windows/hooks.nsh` | ajouts à l'installateur Windows (« Ouvrir avec », application par défaut) |
 | `src/` | l'interface (TypeScript sans framework) : onglets, panneau des fichiers, plan, zoom, éditeur CodeMirror 6, Mermaid, KaTeX, highlight.js, icônes Lucide |
+| `tests/` | tests de l'éditeur (touche Entrée dans les listes), lancés par `npm test` |
 | `scripts/` | `publier.sh` (Mac) et `publier.ps1` (PC) fabriquent et publient une version, `latest-json.mjs` écrit le fichier des mises à jour, `version.mjs` change la version partout |
 | `dev/` | note de démonstration, affichée par `npm run dev` |
 

@@ -39,4 +39,14 @@ export function isInside(child: string, parent: string): boolean {
   return c === p || c.startsWith(p + (platform === 'linux' ? '/' : '\\'));
 }
 
+/** Ce qui empêche d'appeler une note ainsi (règles de Windows, les plus strictes), ou null. */
+export function nameProblem(name: string): string | null {
+  const bad = /[\\/:*?"<>|]/.exec(name);
+  if (bad) return `Un nom de note ne peut pas contenir « ${bad[0]} ».`;
+  if (name.startsWith('.')) return 'Un nom de note ne peut pas commencer par un point.';
+  if (/[. ]$/.test(name)) return 'Un nom de note ne peut pas finir par un point.';
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) return 'Ce nom est réservé par Windows.';
+  return null;
+}
+
 export const NOTE_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdx|txt)$/i;

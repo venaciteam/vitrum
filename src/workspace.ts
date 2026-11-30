@@ -39,6 +39,12 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
   constructor() {
     this.explorer = new Explorer({
       openFile: (path, newTab) => void this.openFile(path, { newTab }),
+      createNote: async (path) => {
+        const data = await api.createFile(path, true);
+        const tab = await this.openFile(data.path, { newTab: true, mode: 'source' });
+        tab?.focus();
+      },
+      newFileDialog: () => void this.newFileDialog(),
       revealInSystem: (path) => this.revealInSystem(path),
       copyPath: (path) => void copyText(path).then(() => notice('Chemin copié', 1500)),
       onRootChanged: () => {

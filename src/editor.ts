@@ -1,5 +1,5 @@
 // Mode édition : CodeMirror 6 (comme Obsidian) avec le Markdown brut coloré.
-import { Annotation, Compartment, EditorState, RangeSetBuilder, type Extension } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, Prec, RangeSetBuilder, type Extension } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -14,12 +14,13 @@ import {
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language';
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { deleteMarkupBackward, markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
 import { yamlFrontmatter } from '@codemirror/lang-yaml';
 import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { tags as t } from '@lezer/highlight';
+import { continueMarkup } from './lists';
 import { settings } from './settings';
 
 /** Marque les changements venus du disque (pas une saisie : pas d'enregistrement). */
@@ -166,8 +167,10 @@ function extensions(opts: EditorOptions): Extension[] {
     indentUnit.of('\t'),
     closeBrackets(),
     yamlFrontmatter({
-      content: markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: true }),
+      content: markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: false }),
     }),
+    // Entrée et Retour arrière dans les listes ; Entrée est maison (voir lists.ts).
+    Prec.high(keymap.of([{ key: 'Enter', run: continueMarkup }, { key: 'Backspace', run: deleteMarkupBackward }])),
     syntaxHighlighting(highlight),
     lineStyles,
     highlightSelectionMatches(),

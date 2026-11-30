@@ -122,10 +122,14 @@ pub fn write(path: &Path, content: &str, crlf: bool, bom: bool) -> Result<u64, S
     Ok(mtime_ms(path))
 }
 
-/// Crée un fichier vide s'il n'existe pas encore (jamais d'écrasement).
-pub fn create(path: &Path) -> Result<(), String> {
+/// Crée un fichier vide s'il n'existe pas encore (jamais d'écrasement). `exclusive` : un fichier
+/// déjà présent est une erreur, au lieu d'être gardé tel quel.
+pub fn create(path: &Path, exclusive: bool) -> Result<(), String> {
     match fs::OpenOptions::new().write(true).create_new(true).open(path) {
         Ok(_) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists && exclusive => {
+            Err(format!("« {} » existe déjà dans ce dossier.", file_name(path)))
+        }
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
         Err(e) => Err(io_error(path, e)),
     }
@@ -214,6 +218,19 @@ mod tests {
         let d = decode(b"a\nb\n");
         assert!(!d.bom && !d.crlf);
         assert_eq!(encode(&d.content, d.crlf, d.bom), b"a\nb\n".to_vec());
+    }
+
+    #[test]
+    fn create_never_overwrites() {
+        let dir = std::env::temp_dir().join(format!("vitrum-create-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("Note.md");
+        assert!(create(&path, true).is_ok());
+        fs::write(&path, "contenu").unwrap();
+        assert!(create(&path, true).unwrap_err().contains("existe déjà"));
+        assert!(create(&path, false).is_ok());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "contenu");
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
