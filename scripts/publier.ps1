@@ -4,9 +4,10 @@
 #   .\scripts\publier.ps1 -Essai          fabrique et copie l'installateur, sans rien envoyer
 #   .\scripts\publier.ps1 -Notes F.md     notes (en français) si c'est cette machine qui crée la publication
 #
-# La fabrication se fait dans une copie propre sur le disque interne ($env:VITRUM_BUILD_DIR, par défaut
-# %LOCALAPPDATA%\venacity-build\vitrum), jamais sur le disque externe : bien plus rapide. node_modules et
-# target y sont gardés d'une version à l'autre.
+# La fabrication se fait dans une copie propre, hors du dépôt : $env:VITRUM_BUILD_DIR s'il existe, sinon
+# $env:VENACITY_BUILD\vitrum (dossier commun aux fabrications de toutes les applis, réglé sur chaque
+# machine), sinon %LOCALAPPDATA%\venacity-build\vitrum. node_modules et target y sont gardés d'une version
+# à l'autre. Fichiers produits : sorties\vitrum-<version>\, à côté de la copie propre.
 #
 # Publication : la première machine crée la version en brouillon, la seconde la publie quand les deux
 # fichiers (Vitrum-Setup.exe et Vitrum-macOS.dmg) sont présents. « latest » ne bouge donc qu'une fois la
@@ -39,7 +40,11 @@ function Reussit([scriptblock]$Commande) {
 function Verifier($quoi) { if ($LASTEXITCODE -ne 0) { Arreter "$quoi a échoué (code $LASTEXITCODE)" } }
 
 $Depot = Split-Path -Parent $PSScriptRoot
-$Cible = if ($env:VITRUM_BUILD_DIR) { $env:VITRUM_BUILD_DIR } else { Join-Path $env:LOCALAPPDATA "venacity-build\vitrum" }
+# VENACITY_BUILD est aussi lue dans les réglages de l'utilisateur : un programme ouvert avant qu'elle soit
+# posée ne l'a pas dans son environnement.
+$Racine = if ($env:VENACITY_BUILD) { $env:VENACITY_BUILD } else { [Environment]::GetEnvironmentVariable("VENACITY_BUILD", "User") }
+if (-not $Racine) { $Racine = Join-Path $env:LOCALAPPDATA "venacity-build" }
+$Cible = if ($env:VITRUM_BUILD_DIR) { $env:VITRUM_BUILD_DIR } else { Join-Path $Racine "vitrum" }
 
 Etape "Outils"
 foreach ($c in "git", "gh", "node", "npm", "cargo") {

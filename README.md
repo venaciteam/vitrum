@@ -132,7 +132,7 @@ Organisation du code :
 
 ### Publier une version
 
-Tout se fabrique en local : chaque machine fabrique sa version et l'envoie elle-même dans la publication GitHub, le PC l'installateur Windows, le Mac le `.dmg`. Les deux fabriquent le même commit, `origin/main`, dans une copie propre sur le disque interne (`~/Library/Caches/venacity-build/vitrum` sur le Mac, `%LOCALAPPDATA%\venacity-build\vitrum` sur le PC). Il faut en plus [GitHub CLI](https://cli.github.com) connecté (`gh auth login`).
+Tout se fabrique en local : chaque machine fabrique sa version et l'envoie elle-même dans la publication GitHub, le PC l'installateur Windows, le Mac le `.dmg`. Les deux fabriquent le même commit, `origin/main`, dans une copie propre hors du dépôt (`~/Library/Caches/venacity-build/vitrum` sur le Mac ; sur le PC, `%VENACITY_BUILD%\vitrum` si la variable d'environnement `VENACITY_BUILD` existe, sinon `%LOCALAPPDATA%\venacity-build\vitrum`). `VITRUM_BUILD_DIR` remplace ce dossier sur les deux machines ; les fichiers produits vont dans le dossier `sorties` voisin. Il faut en plus [GitHub CLI](https://cli.github.com) connecté (`gh auth login`).
 
 1. Changer la version partout d'un coup, commiter et pousser :
 
