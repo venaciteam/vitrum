@@ -26,7 +26,7 @@ Vitrum n'est pas signé : le message du système au premier lancement et les ét
 
 | Mode édition | Tâches, code, diagrammes | Thème clair |
 | --- | --- | --- |
-| ![Mode édition : le Markdown brut de la note, coloré, avec son front matter](docs/captures/edition.png) | ![Mode lecture : tâches cochables, tableau, code coloré, diagramme Mermaid et formule](docs/captures/rendu.png) | ![Mode lecture en thème clair](docs/captures/clair.png) |
+| ![Mode édition avec aperçu en direct : titres, liens, surlignage et callouts mis en forme pendant la saisie](docs/captures/edition.png) | ![Mode lecture : tâches cochables, tableau, code coloré, diagramme Mermaid et formule](docs/captures/rendu.png) | ![Mode lecture en thème clair](docs/captures/clair.png) |
 
 ## Ce que fait Vitrum
 
