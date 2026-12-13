@@ -35,7 +35,7 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { tags as t } from '@lezer/highlight';
 import { icon } from './icons';
 import { continueMarkup } from './lists';
-import { linkClicks, livePreview } from './livepreview';
+import { linkClicks, livePreview, plainBrackets } from './livepreview';
 import { hashtagTag, highlightTag, obsidianSyntax } from './mdsyntax';
 import { settings } from './settings';
 
@@ -414,6 +414,7 @@ function extensions(opts: EditorOptions): Extension[] {
     folding((lines) => opts.onFolds(lines)),
     preview.of(previewExt()),
     linkClicks((href) => opts.onOpenLink(href)),
+    plainBrackets,
     highlightSelectionMatches(),
     search({ top: true }),
     frenchPhrases,

@@ -250,7 +250,28 @@
   color: var(--tag-color);
 }
 
+/* `[texte]` sans adresse : texte ordinaire, comme en lecture (et non la couleur des liens). */
+.cm-host .cm-plain-text,
+.cm-host .cm-plain-text :is(.cm-link, .cm-formatting),
+.cm-host :is(.cm-link, .cm-formatting) .cm-plain-text {
+  color: var(--text-normal);
+}
+
 /* Aperçu en direct (src/livepreview.ts) : rendu proche de la vue de lecture (markdown.css). */
+/* Balises HTML de mise en forme (<mark style="…">…) : le style vient de la balise. */
+.cm-host .cm-lp-html-mark {
+  background-color: var(--text-highlight-bg);
+  color: var(--mark-color);
+  border-radius: 2px;
+}
+/* Balises montrées au curseur : discrètes. */
+.cm-host .cm-lp-html-tag,
+.cm-host .cm-lp-html-tag * {
+  color: var(--text-faint) !important;
+}
+.cm-host .cm-lp-html-tag {
+  font-size: 0.8em;
+}
 .cm-host .cm-lp .cm-lp-link {
   text-decoration: underline;
   text-decoration-thickness: 1px;

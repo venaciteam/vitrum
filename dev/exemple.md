@@ -13,6 +13,8 @@ lien: "[[Autre note]]"
 Vitrum affiche les notes **Markdown** comme *Obsidian*, avec ==surlignage==, ~~texte barré~~, `code en ligne` et des #tags.
 Une simple ligne suivante reste une nouvelle ligne.%% commentaire caché %%
 
+<mark style="background: #3A7BFFA6;">**[À L'ÉCRAN]** Surligneur d'Obsidian en HTML, avec *italique*</mark> puis du texte <u>souligné</u> et <span style="color: #e5534b">coloré</span>.
+
 ## Liens
 
 - Lien externe : [Obsidian](https://obsidian.md)

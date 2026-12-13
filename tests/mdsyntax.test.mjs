@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GFM, parser } from '@lezer/markdown';
-import { obsidianSyntax } from '../src/mdsyntax.ts';
+import { obsidianSyntax, parseHtmlTag, safeStyle } from '../src/mdsyntax.ts';
 
 const md = parser.configure([GFM, ...obsidianSyntax]);
 
@@ -38,4 +38,15 @@ test('tags', () => {
   assert.deepEqual(nodes('https://site.fr/#ancre', 'Hashtag'), []);
   assert.deepEqual(nodes('# Titre', 'Hashtag'), []);
   assert.deepEqual(nodes('## Titre #tag', 'Hashtag'), ['Hashtag:#tag']);
+});
+
+test('balises HTML de mise en forme', () => {
+  assert.deepEqual(parseHtmlTag('<mark style="background: #3A7BFFA6;">'), { name: 'mark', closing: false, style: 'background: #3A7BFFA6' });
+  assert.deepEqual(parseHtmlTag('</mark>'), { name: 'mark', closing: true, style: '' });
+  assert.deepEqual(parseHtmlTag("<span style='color: red; position: fixed'>"), { name: 'span', closing: false, style: 'color: red' });
+  assert.deepEqual(parseHtmlTag('<font color="#f00">'), { name: 'font', closing: false, style: 'color: #f00' });
+  assert.equal(parseHtmlTag('<u>').style, 'text-decoration: underline');
+  assert.equal(parseHtmlTag('<div>'), null);
+  assert.equal(parseHtmlTag('<br/>'), null);
+  assert.equal(safeStyle('background: url(http://x); color: blue'), 'color: blue');
 });

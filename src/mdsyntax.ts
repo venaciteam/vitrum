@@ -87,3 +87,78 @@ const Hashtag: MarkdownConfig = {
 };
 
 export const obsidianSyntax: MarkdownConfig[] = [Highlight, WikiLink, Hashtag];
+
+// --- Balises HTML de mise en forme dans le texte (`<mark style="…">`, `<u>`, `<span style="color: …">`…) ---
+// L'aperçu en direct les affiche comme la lecture : balises masquées, texte mis en forme.
+
+/** Balises rendues, avec leur mise en forme propre (en plus de leur attribut `style`). */
+export const HTML_FORMATS: Record<string, string> = {
+  mark: '',
+  span: '',
+  font: '',
+  small: 'font-size: 0.85em',
+  u: 'text-decoration: underline',
+  ins: 'text-decoration: underline',
+  s: 'text-decoration: line-through',
+  del: 'text-decoration: line-through',
+  strike: 'text-decoration: line-through',
+  b: 'font-weight: 700',
+  strong: 'font-weight: 700',
+  i: 'font-style: italic',
+  em: 'font-style: italic',
+  sub: 'vertical-align: sub; font-size: 0.8em',
+  sup: 'vertical-align: super; font-size: 0.8em',
+};
+
+const SAFE_PROPERTIES = new Set([
+  'color',
+  'background',
+  'background-color',
+  'font-weight',
+  'font-style',
+  'text-decoration',
+  'text-decoration-line',
+  'text-decoration-color',
+]);
+
+/** Ne garde du style que les couleurs et la mise en forme du texte (rien qui charge ou déplace). */
+export function safeStyle(css: string): string {
+  return css
+    .split(';')
+    .map((decl) => {
+      const i = decl.indexOf(':');
+      if (i < 0) return '';
+      const prop = decl.slice(0, i).trim().toLowerCase();
+      const value = decl.slice(i + 1).trim();
+      if (!SAFE_PROPERTIES.has(prop) || !value || /url\s*\(|expression|[<>{}\\]/i.test(value)) return '';
+      return `${prop}: ${value}`;
+    })
+    .filter(Boolean)
+    .join('; ');
+}
+
+export interface HtmlTag {
+  name: string;
+  closing: boolean;
+  /** Style à appliquer au texte (balise ouvrante seulement). */
+  style: string;
+}
+
+/** Balise de mise en forme reconnue (`<mark style="…">`, `</mark>`), sinon null. */
+export function parseHtmlTag(text: string): HtmlTag | null {
+  const m = /^<(\/?)([a-zA-Z]+)((?:\s[^>]*)?)>$/.exec(text.trim());
+  if (!m) return null;
+  const name = m[2].toLowerCase();
+  if (!(name in HTML_FORMATS)) return null;
+  if (m[1]) return { name, closing: true, style: '' };
+  const attrs = m[3];
+  const attr = (key: string) => new RegExp(`\\s${key}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(attrs);
+  const parts = [HTML_FORMATS[name]];
+  const style = attr('style');
+  if (style) parts.push(safeStyle(style[1] ?? style[2] ?? style[3] ?? ''));
+  if (name === 'font') {
+    const color = attr('color');
+    if (color) parts.push(safeStyle(`color: ${color[1] ?? color[2] ?? color[3]}`));
+  }
+  return { name, closing: false, style: parts.filter(Boolean).join('; ') };
+}

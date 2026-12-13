@@ -6,6 +6,7 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, typ
 import { foldState, syntaxTree } from '@codemirror/language';
 import type { SyntaxNode } from '@lezer/common';
 import { icon } from './icons';
+import { parseHtmlTag } from './mdsyntax';
 import { CALLOUT_ICONS } from './reader';
 
 // --- Liens : Ctrl+clic (⌘+clic sur Mac) les ouvre, dans les deux styles d'édition ---
@@ -40,6 +41,40 @@ export function linkClicks(open: (href: string) => void): Extension {
     },
   });
 }
+
+// --- `[texte]` sans adresse : du texte ordinaire, comme en lecture (pas la couleur des liens) ---
+
+const plainText = Decoration.mark({ class: 'cm-plain-text' });
+
+export const plainBrackets = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = this.build(view);
+    }
+    update(u: ViewUpdate) {
+      if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = this.build(u.view);
+    }
+    build(view: EditorView): DecorationSet {
+      const ranges: Range<Decoration>[] = [];
+      for (const { from, to } of view.visibleRanges) {
+        syntaxTree(view.state).iterate({
+          from,
+          to,
+          enter: (ref) => {
+            if (ref.name === 'FencedCode' || ref.name === 'CodeBlock' || ref.name === 'Frontmatter') return false;
+            if (ref.name === 'Link' && !ref.node.getChild('URL') && !ref.node.getChild('LinkLabel')) {
+              ranges.push(plainText.range(ref.from, ref.to));
+            }
+            return undefined;
+          },
+        });
+      }
+      return Decoration.set(ranges, true);
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
 
 // --- Éléments affichés à la place des marques ---
 
@@ -129,6 +164,7 @@ class CalloutIconWidget extends WidgetType {
 const hidden = Decoration.replace({});
 const linkText = Decoration.mark({ class: 'cm-lp-link' });
 const taskDone = Decoration.mark({ class: 'cm-lp-task-done' });
+const htmlTagMark = Decoration.mark({ class: 'cm-lp-html-tag' });
 
 const INLINE_MARKS: Record<string, string> = {
   Emphasis: 'EmphasisMark',
@@ -209,6 +245,7 @@ class Builder {
         if (name === 'FencedCode' || name === 'CodeBlock' || name === 'Frontmatter' || name === 'HTMLBlock' || name === 'Image' || name === 'WikiEmbed') {
           return false;
         }
+        if (node.getChild('HTMLTag')) this.htmlTags(node);
         if (/^ATXHeading\d$/.test(name)) this.heading(node);
         else if (name in INLINE_MARKS) this.inline(node, INLINE_MARKS[name]);
         else if (name === 'Link') this.link(node);
@@ -244,6 +281,38 @@ class Builder {
   private inline(node: SyntaxNode, markName: string): void {
     if (this.touches(node.from, node.to)) return;
     for (const m of node.getChildren(markName)) this.hide(m.from, m.to);
+  }
+
+  /**
+   * `<mark style="…">texte</mark>` (surligneur d'Obsidian), `<u>`, `<span style="color: …">`… : comme
+   * en lecture, le texte prend la mise en forme et les balises disparaissent. Curseur dans le passage :
+   * le texte garde sa mise en forme, les balises reviennent en gris pâle pour pouvoir les modifier.
+   */
+  private htmlTags(parent: SyntaxNode): void {
+    const stack: { name: string; style: string; from: number; to: number }[] = [];
+    for (const node of parent.getChildren('HTMLTag')) {
+      const tag = parseHtmlTag(this.state.sliceDoc(node.from, node.to));
+      if (!tag) continue;
+      if (!tag.closing) {
+        stack.push({ name: tag.name, style: tag.style, from: node.from, to: node.to });
+        continue;
+      }
+      const i = stack.map((t) => t.name).lastIndexOf(tag.name);
+      if (i < 0) continue;
+      const open = stack[i];
+      stack.length = i;
+      const cls = tag.name === 'mark' ? 'cm-lp-html-mark' : 'cm-lp-html';
+      if (open.to < node.from) {
+        this.mark(open.to, node.from, Decoration.mark({ class: cls, attributes: open.style ? { style: open.style } : undefined }));
+      }
+      if (this.touches(open.from, node.to)) {
+        this.mark(open.from, open.to, htmlTagMark);
+        this.mark(node.from, node.to, htmlTagMark);
+      } else {
+        this.hide(open.from, open.to);
+        this.hide(node.from, node.to);
+      }
+    }
   }
 
   /** `[texte](adresse)` : seul le texte reste. */
