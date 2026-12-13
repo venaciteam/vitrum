@@ -581,6 +581,8 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
         onClick: () => void tab.toggleMode(),
       })
       .addItem({ title: 'Rechercher dans le document', icon: 'search', onClick: () => tab.find() })
+      .addItem({ title: 'Tout replier', icon: 'chevrons-down-up', onClick: () => tab.foldAll(true) })
+      .addItem({ title: 'Tout déplier', icon: 'chevrons-up-down', onClick: () => tab.foldAll(false) })
       .addSeparator()
       .addCustom(this.zoomRow())
       .addSeparator()

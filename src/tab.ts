@@ -3,7 +3,10 @@ import type { EditorView } from '@codemirror/view';
 import { api, errorMessage, modKey, type FileData } from './api';
 import {
   applyDiskText,
+  applyFolds,
   createEditor,
+  foldAll as editorFoldAll,
+  foldedLines,
   openSearch,
   refreshSpellcheck,
   resetEditor,
@@ -13,6 +16,8 @@ import {
   setReadonly,
 } from './editor';
 import { FindBar } from './find';
+import { ReaderFolds, loadFolds, saveFolds } from './folds';
+import { keysForLines, linesForKeys } from './foldkeys';
 import { setIcon } from './icons';
 import { headingsOf } from './outline';
 import { basename, dirname, stem } from './paths';
@@ -91,6 +96,9 @@ export class Tab {
   private statsTimer = 0;
   private saving: Promise<boolean> = Promise.resolve(true);
   private pendingDisk: FileData | null = null;
+  /** Titres et éléments de liste repliés (clés de folds.ts), partagés par les deux modes. */
+  private foldKeys: string[] = [];
+  private readerFolds: ReaderFolds | null = null;
 
   constructor(private host: TabHost) {
     // En-tête de l'onglet dans la barre.
@@ -159,6 +167,7 @@ export class Tab {
     this.findBar = new FindBar(
       () => this.rendered,
       () => this.readerScroll,
+      (node) => this.readerFolds?.reveal(node),
     );
     content.append(this.findBar.dom, this.readerScroll, this.sourceScroll, this.emptyEl);
     this.dom.append(header, this.banner, content);
@@ -209,6 +218,8 @@ export class Tab {
     this.renderedText = null;
     this.missing = false;
     this.pendingDisk = null;
+    this.foldKeys = loadFolds(data.path);
+    this.readerFolds = null;
     this.setDirty(false);
     if (this.editor) resetEditor(this.editor, data.content, data.readonly);
     this.findBar.close();
@@ -231,6 +242,8 @@ export class Tab {
     this.file = null;
     this.text = this.savedText = '';
     this.renderedText = null;
+    this.foldKeys = [];
+    this.readerFolds = null;
     this.setDirty(false);
     this.hideBanner();
     this.emptyEl.replaceChildren();
@@ -257,6 +270,7 @@ export class Tab {
   async setMode(mode: Mode): Promise<void> {
     if (!this.file || mode === this.mode) return;
     const anchor = this.captureAnchor();
+    if (this.mode === 'source') this.syncFoldsFromEditor();
     this.mode = mode;
     if (mode === 'preview') void this.save();
     await this.showMode(anchor);
@@ -266,10 +280,12 @@ export class Tab {
   private async showMode(anchor: ScrollAnchor | null): Promise<void> {
     if (this.mode === 'source') {
       this.findBar.close();
-      this.ensureEditor();
+      const editor = this.ensureEditor();
+      applyFolds(editor, linesForKeys(this.currentText(), this.foldKeys));
       this.showPane('source');
     } else {
       if (this.renderedText !== this.currentText()) await this.render();
+      else this.readerFolds?.setLines(linesForKeys(this.currentText(), this.foldKeys), false);
       this.showPane('preview');
     }
     this.fitZoom();
@@ -385,6 +401,7 @@ export class Tab {
         readonly: !!this.file?.readonly,
         onChange: () => this.onEdit(),
         onSave: () => void this.save(true),
+        onFolds: (lines) => this.storeFolds(lines),
       });
     }
     return this.editor;
@@ -406,7 +423,31 @@ export class Tab {
     this.rendered.innerHTML = html;
     this.renderedText = text;
     await enhance(this.rendered, { toggleTask: (line) => this.toggleTask(line) });
+    if (seq !== this.renderSeq) return;
+    const folds = new ReaderFolds(this.rendered, linesForKeys(text, this.foldKeys), () => this.storeFolds(folds.lines()));
+    this.readerFolds = folds;
     this.findBar.refresh();
+  }
+
+  // --- Replis ---
+
+  /** Retient les lignes repliées (d'un mode ou de l'autre) pour ce fichier. */
+  private storeFolds(lines: number[]): void {
+    const keys = keysForLines(this.currentText(), lines);
+    if (keys.length === this.foldKeys.length && keys.every((k, i) => k === this.foldKeys[i])) return;
+    this.foldKeys = keys;
+    if (this.file) saveFolds(this.file.path, keys);
+  }
+
+  /** Les replis de l'éditeur suivent le texte modifié : on relit leurs lignes avant d'en sortir. */
+  private syncFoldsFromEditor(): void {
+    if (this.editor) this.storeFolds(foldedLines(this.editor.state));
+  }
+
+  foldAll(collapse: boolean): void {
+    if (!this.file) return;
+    if (this.mode === 'source' && this.editor) editorFoldAll(this.editor, collapse);
+    else this.readerFolds?.setLines(collapse ? this.readerFolds.allLines() : []);
   }
 
   /** Nouveau rendu en gardant la position (tâche cochée, fichier modifié ailleurs…). */
@@ -624,7 +665,10 @@ export class Tab {
       this.editor.focus();
     } else {
       const target = elementForLine(this.rendered, line);
-      if (target) scrollToElement(this.readerScroll, target);
+      if (target) {
+        this.readerFolds?.reveal(target);
+        scrollToElement(this.readerScroll, target);
+      }
     }
   }
 

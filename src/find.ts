@@ -15,6 +15,8 @@ export class FindBar {
   constructor(
     private root: () => HTMLElement,
     private scroller: () => HTMLElement,
+    /** Déplie la section ou la liste repliée qui cache un résultat. */
+    private reveal: (node: Node) => void = () => {},
   ) {
     this.dom = el('div', 'document-search-container is-hidden');
     this.input = el('input', 'document-search-input');
@@ -109,6 +111,7 @@ export class FindBar {
     const range = this.ranges[this.index];
     if (!range) return;
     if (supported) CSS.highlights.set('vitrum-find-current', new Highlight(range));
+    this.reveal(range.startContainer);
     const holder = range.startContainer.parentElement;
     if (holder) {
       const r = range.getBoundingClientRect();

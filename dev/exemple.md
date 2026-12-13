@@ -33,10 +33,18 @@ Une simple ligne suivante reste une nouvelle ligne.%% commentaire caché %%
 
 ## Tâches
 
+### En cours
+
 - [x] Écrire le moteur Markdown
 - [ ] Tester sur le Mac
 	- [ ] Sous-tâche
 	- Simple puce imbriquée
+
+### Plus tard
+
+- [ ] Replier les titres et les listes
+- Une liste à puces
+	- avec un sous-point
 
 ## Tableaux
 

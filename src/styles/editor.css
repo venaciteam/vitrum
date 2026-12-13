@@ -11,6 +11,9 @@
 .cm-host .cm-scroller {
   font-family: inherit;
   line-height: var(--line-height-normal);
+  /* L'éditeur prend toute sa hauteur (c'est la vue qui défile) : rien à rogner, et les flèches de
+     repli dépassent dans la marge à gauche du texte. */
+  overflow: visible;
 }
 .cm-host .cm-content {
   padding: 0;
@@ -203,4 +206,36 @@
 }
 .cm-host .cm-searchMatch.cm-searchMatch-selected {
   background: var(--text-highlight-bg-active);
+}
+
+/* Repli des titres et des listes : flèche à gauche de la ligne au survol (le « … » est dans
+   markdown.css, commun aux deux modes). */
+.cm-host .cm-fold-indicator {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: calc(1em * var(--line-height-normal));
+  margin-left: -22px;
+  color: var(--text-faint);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.1s ease;
+}
+.cm-host .cm-header-line .cm-fold-indicator {
+  height: calc(1em * var(--line-height-tight));
+}
+.cm-host .cm-fold-indicator:hover {
+  color: var(--text-muted);
+}
+.cm-host .cm-line:hover .cm-fold-indicator,
+.cm-host .cm-fold-indicator.is-collapsed {
+  opacity: 1;
+}
+.cm-host .cm-fold-indicator svg {
+  transition: transform 0.1s ease;
+}
+.cm-host .cm-fold-indicator.is-collapsed svg {
+  transform: rotate(-90deg);
 }

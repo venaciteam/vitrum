@@ -563,3 +563,87 @@
 .render-error {
   color: var(--text-error);
 }
+
+/* Repli des titres et des listes (src/folds.ts) : flèche dans la marge au survol, « … » quand
+   c'est replié. */
+.markdown-rendered .is-folded-away {
+  display: none !important;
+}
+.markdown-rendered .is-foldable {
+  position: relative;
+}
+.collapse-indicator {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  color: var(--text-faint);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.1s ease;
+}
+.collapse-indicator:hover {
+  color: var(--text-muted);
+}
+.collapse-indicator svg {
+  transition: transform 0.1s ease;
+}
+.is-collapsed > .collapse-indicator svg {
+  transform: rotate(-90deg);
+}
+.heading-collapse-indicator {
+  height: calc(1em * var(--line-height-tight));
+  margin-right: 2px;
+}
+.list-collapse-indicator {
+  height: calc(1em * var(--line-height-normal));
+  /* À gauche de la puce. */
+  margin-right: 1em;
+}
+.task-list-item > .list-collapse-indicator {
+  /* À gauche de la case à cocher. */
+  margin-right: calc(0.5em + 15px + 2px);
+}
+.markdown-rendered :is(h1, h2, h3, h4, h5, h6, li):hover > .collapse-indicator,
+.markdown-rendered .is-collapsed > .collapse-indicator {
+  opacity: 1;
+}
+/* Survol d'une sous-liste : seule sa flèche apparaît, pas celle de l'élément parent. */
+.markdown-rendered li:not(.is-collapsed):hover:has(li:hover) > .collapse-indicator {
+  opacity: 0;
+}
+.markdown-rendered li.is-collapsed > :is(ul, ol) {
+  display: none;
+}
+.collapse-ellipsis {
+  display: none;
+}
+.markdown-rendered .is-collapsed > .collapse-ellipsis,
+.markdown-rendered li.is-collapsed > p > .collapse-ellipsis {
+  display: inline-block;
+}
+.collapse-ellipsis::after,
+.cm-host .cm-foldPlaceholder::after {
+  content: '…';
+}
+.collapse-ellipsis,
+.cm-host .cm-foldPlaceholder {
+  margin-left: 0.4em;
+  padding: 0 0.45em;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+  color: var(--text-faint);
+  font-size: var(--font-text-size);
+  font-weight: normal;
+  line-height: 1.4;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.collapse-ellipsis:hover,
+.cm-host .cm-foldPlaceholder:hover {
+  color: var(--text-muted);
+}
