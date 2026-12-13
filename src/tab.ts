@@ -697,7 +697,8 @@ export class Tab {
   refreshSettings(): void {
     if (this.editor) {
       // L'aperçu en direct change la hauteur des lignes : on garde le même texte sous les yeux.
-      const anchor = this.mode === 'source' ? this.captureAnchor() : null;
+      // (Onglet caché : rien à mesurer, sa position ne bouge pas.)
+      const anchor = this.mode === 'source' && this.sourceScroll.clientHeight > 0 ? this.captureAnchor() : null;
       refreshSpellcheck(this.editor);
       refreshLivePreview(this.editor);
       if (anchor) this.restoreAnchor(anchor, true);
