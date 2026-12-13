@@ -239,3 +239,127 @@
 .cm-host .cm-fold-indicator.is-collapsed svg {
   transform: rotate(-90deg);
 }
+
+/* Syntaxe d'Obsidian, dans les deux styles d'édition */
+.cm-host .cm-highlight {
+  background-color: var(--text-highlight-bg);
+  color: var(--mark-color);
+  border-radius: 2px;
+}
+.cm-host .cm-tag {
+  color: var(--tag-color);
+}
+
+/* Aperçu en direct (src/livepreview.ts) : rendu proche de la vue de lecture (markdown.css). */
+.cm-host .cm-lp .cm-lp-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.cm-host .cm-lp .cm-tag {
+  padding: 0.05em 0.65em;
+  border-radius: 2em;
+  background-color: var(--tag-background);
+  font-size: 0.875em;
+}
+.cm-host .cm-lp .cm-inline-code {
+  padding: 0.1em 0.3em;
+  color: var(--code-normal);
+}
+.cm-host .cm-lp .cm-inline-code .cm-inline-code {
+  padding: 0;
+}
+
+/* Puces et cases à cocher. Retrait d'une tabulation élargi comme les listes de la lecture (dans le
+   texte brut, quatre espaces de la police du texte ne décalent presque rien). */
+.cm-host .cm-lp .cm-content {
+  tab-size: 1.6em !important;
+}
+.cm-lp-bullet {
+  display: inline-block;
+  width: 1.1em;
+  vertical-align: middle;
+}
+.cm-lp-bullet::before {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin-left: 0.25em;
+  border-radius: 50%;
+  background-color: var(--list-marker-color);
+}
+.cm-lp-checkbox {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  margin-right: 0.5em;
+  vertical-align: -2px;
+  border: 1px solid var(--text-faint);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.cm-lp-checkbox:hover {
+  border-color: var(--text-muted);
+}
+.cm-lp-checkbox.is-checked {
+  background-color: var(--checkbox-color);
+  border-color: var(--checkbox-color);
+}
+.cm-lp-checkbox.is-checked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--text-on-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / 11px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / 11px no-repeat;
+}
+.cm-host .cm-lp-task-done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Séparateur */
+.cm-lp-hr {
+  display: inline-block;
+  width: 100%;
+  vertical-align: middle;
+  border-top: 2px solid var(--hr-color);
+}
+
+/* Citations et callouts */
+.cm-host .cm-line.cm-lp-quote {
+  padding-left: 22px;
+  border-left: 2px solid var(--blockquote-border);
+}
+/* Couleur par défaut moins prioritaire que celle de chaque type (.callout[data-callout=…]). */
+.cm-lp-callout {
+  --callout-color: var(--callout-default);
+}
+.cm-host .cm-line.cm-lp-callout {
+  padding: 0 12px 0 24px;
+  background-color: rgba(var(--callout-color), 0.1);
+}
+.cm-host .cm-line.cm-lp-callout-title {
+  padding-top: 12px;
+  border-top-left-radius: var(--radius-s);
+  border-top-right-radius: var(--radius-s);
+  color: rgb(var(--callout-color));
+  font-weight: 600;
+}
+.cm-host .cm-line.cm-lp-callout-last {
+  padding-bottom: 12px;
+  border-bottom-left-radius: var(--radius-s);
+  border-bottom-right-radius: var(--radius-s);
+}
+.cm-lp-callout-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+  vertical-align: -3px;
+}

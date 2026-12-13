@@ -35,6 +35,8 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { tags as t } from '@lezer/highlight';
 import { icon } from './icons';
 import { continueMarkup } from './lists';
+import { linkClicks, livePreview } from './livepreview';
+import { hashtagTag, highlightTag, obsidianSyntax } from './mdsyntax';
 import { settings } from './settings';
 
 /** Marque les changements venus du disque (pas une saisie : pas d'enregistrement). */
@@ -50,6 +52,8 @@ const highlight = HighlightStyle.define([
   { tag: t.strong, class: 'cm-strong' },
   { tag: t.emphasis, class: 'cm-em' },
   { tag: t.strikethrough, class: 'cm-strikethrough' },
+  { tag: highlightTag, class: 'cm-highlight' },
+  { tag: hashtagTag, class: 'cm-tag' },
   { tag: t.link, class: 'cm-link' },
   { tag: t.url, class: 'cm-url' },
   { tag: t.monospace, class: 'cm-inline-code' },
@@ -363,10 +367,17 @@ export interface EditorOptions {
   onSave: () => void;
   /** Repli ou dépliage fait dans l'éditeur : lignes repliées. */
   onFolds: (lines: number[]) => void;
+  /** Ctrl+clic (⌘+clic) sur un lien : adresse ou cible du `[[wikilink]]`. */
+  onOpenLink: (href: string) => void;
 }
 
 const editable = new Compartment();
 const spelling = new Compartment();
+const preview = new Compartment();
+
+function previewExt(): Extension {
+  return settings.livePreview ? livePreview : [];
+}
 
 function editableExt(readonly: boolean): Extension {
   return [EditorState.readOnly.of(readonly), EditorView.editable.of(!readonly)];
@@ -394,13 +405,15 @@ function extensions(opts: EditorOptions): Extension[] {
     indentUnit.of('\t'),
     closeBrackets(),
     yamlFrontmatter({
-      content: markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: false }),
+      content: markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: false, extensions: obsidianSyntax }),
     }),
     // Entrée et Retour arrière dans les listes ; Entrée est maison (voir lists.ts).
     Prec.high(keymap.of([{ key: 'Enter', run: continueMarkup }, { key: 'Backspace', run: deleteMarkupBackward }])),
     syntaxHighlighting(highlight),
     lineStyles,
     folding((lines) => opts.onFolds(lines)),
+    preview.of(previewExt()),
+    linkClicks((href) => opts.onOpenLink(href)),
     highlightSelectionMatches(),
     search({ top: true }),
     frenchPhrases,
@@ -442,6 +455,11 @@ export function setReadonly(view: EditorView, readonly: boolean): void {
 
 export function refreshSpellcheck(view: EditorView): void {
   view.dispatch({ effects: spelling.reconfigure(spellExt()) });
+}
+
+/** Aperçu en direct activé ou désactivé dans les réglages. */
+export function refreshLivePreview(view: EditorView): void {
+  view.dispatch({ effects: preview.reconfigure(previewExt()) });
 }
 
 /** Remplace le texte par la version du disque en ne touchant que ce qui diffère. */

@@ -69,7 +69,7 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
       await this.listenBackend();
     }
     onSettingsChange((changed) => {
-      if ('strictLineBreaks' in changed || 'theme' in changed || 'spellcheck' in changed) {
+      if ('strictLineBreaks' in changed || 'theme' in changed || 'spellcheck' in changed || 'livePreview' in changed) {
         this.tabs.forEach((t) => t.refreshSettings());
       }
       this.layout();
@@ -581,6 +581,12 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
         onClick: () => void tab.toggleMode(),
       })
       .addItem({ title: 'Rechercher dans le document', icon: 'search', onClick: () => tab.find() })
+      .addItem({
+        title: 'Aperçu en direct en édition',
+        icon: 'eye',
+        checked: settings.livePreview,
+        onClick: () => updateSettings({ livePreview: !settings.livePreview }),
+      })
       .addItem({ title: 'Tout replier', icon: 'chevrons-down-up', onClick: () => tab.foldAll(true) })
       .addItem({ title: 'Tout déplier', icon: 'chevrons-up-down', onClick: () => tab.foldAll(false) })
       .addSeparator()
@@ -689,6 +695,11 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
             settings.defaultMode,
             (v) => updateSettings({ defaultMode: v }),
           ),
+        ),
+        settingRow(
+          'Aperçu en direct',
+          "En mode édition, la note reste mise en forme : les marques Markdown (#, **, ==…) n'apparaissent que là où se trouve le curseur.",
+          toggle(settings.livePreview, (v) => updateSettings({ livePreview: v })),
         ),
         settingRow('Enregistrement automatique', `Comme Obsidian : chaque modification est enregistrée après une seconde. Sinon, ${modKey}S.`, toggle(settings.autosave, (v) => updateSettings({ autosave: v }))),
         settingRow('Correcteur orthographique', '', toggle(settings.spellcheck, (v) => updateSettings({ spellcheck: v }))),

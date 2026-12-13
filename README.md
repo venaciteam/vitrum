@@ -2,7 +2,7 @@
 
 **Lire et modifier ses notes Markdown où qu'elles soient, avec le confort d'Obsidian.** Windows et macOS.
 
-Vitrum ouvre n'importe quel fichier `.md` du disque, sans coffre ni import : un double-clic sur la note suffit. Le mode lecture affiche la note comme Obsidian (propriétés, callouts, tâches, formules, diagrammes…), le mode édition montre le Markdown brut coloré et enregistre au fil de l'eau.
+Vitrum ouvre n'importe quel fichier `.md` du disque, sans coffre ni import : un double-clic sur la note suffit. Le mode lecture affiche la note comme Obsidian (propriétés, callouts, tâches, formules, diagrammes…). Le mode édition garde la note mise en forme, comme l'aperçu en direct d'Obsidian, et enregistre au fil de l'eau.
 
 *Vitrum* : « verre » en latin, clin d'œil à l'obsidienne, un verre volcanique.
 
@@ -31,7 +31,8 @@ Vitrum n'est pas signé : le message du système au premier lancement et les ét
 ## Ce que fait Vitrum
 
 - **Mode lecture** : rendu final comme dans Obsidian (propriétés du front matter, callouts repliables, tableaux, tâches cochables, `==surlignage==`, `#tags`, notes de bas de page, formules `$…$`, diagrammes Mermaid, code coloré, images locales et `![[intégrations]]`, commentaires `%%…%%` masqués).
-- **Mode édition** : Markdown brut coloré (CodeMirror, comme Obsidian), enregistrement automatique après une seconde (désactivable). `Ctrl+E` bascule entre les deux modes en gardant sous les yeux le texte qu'on lisait. Entrée continue la liste, la tâche ou la citation ; sur un élément vide, elle en sort.
+- **Mode édition** : aperçu en direct, comme Obsidian : titres, gras, surlignage, liens, `#tags`, cases à cocher cliquables, citations et callouts restent mis en forme ; les marques Markdown (`#`, `**`, `==`…) n'apparaissent que là où se trouve le curseur. Désactivable (Paramètres, ou menu « … » de l'onglet) pour revenir au Markdown brut coloré. Enregistrement automatique après une seconde (désactivable). `Ctrl+E` bascule entre les deux modes en gardant sous les yeux le texte qu'on lisait. Entrée continue la liste, la tâche ou la citation ; sur un élément vide, elle en sort.
+- **Repli des titres et des listes**, dans les deux modes : la flèche à gauche d'un titre replie sa section (un `###` dans un `##`, etc.), celle d'un élément de liste replie ses sous-éléments. Les replis sont retenus pour chaque note ; « Tout replier » et « Tout déplier » sont dans le menu « … » de l'onglet.
 - **Nouvelle note** : clic droit sur un dossier du panneau de fichiers (ou bouton en haut du panneau), taper le nom, Entrée. `Ctrl+N` fait de même en laissant choisir l'emplacement.
 - **Zoom du contenu** (la note, pas l'interface) : `Ctrl` + `+` / `-` / `0`, Ctrl + molette, pincement du trackpad ou du pavé tactile, menu « … » de l'onglet, et menu « Présentation » sur Mac. Le pourcentage est retenu et s'affiche dans la barre d'état.
 - **Dossiers favoris** : clic droit sur un dossier du panneau de fichiers, « Ajouter aux favoris ». Ils restent en haut du panneau d'un lancement à l'autre.
@@ -55,7 +56,7 @@ Vitrum n'est pas signé : le message du système au premier lancement et les ét
 | Paramètres | `Ctrl+,` | `⌘,` |
 | Zoom avant / arrière / 100 % | `Ctrl` + `+` / `-` / `0`, ou Ctrl + molette | `⌘` + `+` / `-` / `0`, ou pincement |
 
-Dans la vue de lecture, `Ctrl+clic` (ou clic molette) ouvre un lien dans un nouvel onglet.
+Dans la vue de lecture, `Ctrl+clic` (ou clic molette) ouvre un lien dans un nouvel onglet. En mode édition, `Ctrl+clic` (`⌘`+clic sur Mac) ouvre le lien ; un simple clic place le curseur dedans pour le modifier.
 
 ## Installation
 

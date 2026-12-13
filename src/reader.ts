@@ -4,7 +4,7 @@ import { fillIcons, icon, setIcon } from './icons';
 import { isDark } from './settings';
 import { copyText, el, notice } from './ui';
 
-const CALLOUT_ICONS: Record<string, string> = {
+export const CALLOUT_ICONS: Record<string, string> = {
   note: 'pencil',
   abstract: 'clipboard-list',
   summary: 'clipboard-list',

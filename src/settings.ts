@@ -10,6 +10,8 @@ export interface Settings {
   zoom: number;
   readableLineLength: boolean;
   defaultMode: Mode;
+  /** Mode édition mis en forme comme le résultat final, marques visibles seulement au curseur. */
+  livePreview: boolean;
   autosave: boolean;
   spellcheck: boolean;
   strictLineBreaks: boolean;
@@ -29,6 +31,7 @@ const DEFAULTS: Settings = {
   zoom: 1,
   readableLineLength: true,
   defaultMode: 'preview',
+  livePreview: true,
   autosave: true,
   spellcheck: false,
   strictLineBreaks: false,

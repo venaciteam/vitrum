@@ -8,6 +8,7 @@ import {
   foldAll as editorFoldAll,
   foldedLines,
   openSearch,
+  refreshLivePreview,
   refreshSpellcheck,
   resetEditor,
   editorLineAtY,
@@ -402,6 +403,7 @@ export class Tab {
         onChange: () => this.onEdit(),
         onSave: () => void this.save(true),
         onFolds: (lines) => this.storeFolds(lines),
+        onOpenLink: (href) => this.openHref(href, { newTab: false }),
       });
     }
     return this.editor;
@@ -634,6 +636,11 @@ export class Tab {
     e.preventDefault();
     if (node.classList.contains('tag')) return;
     const href = node.dataset.href ?? node.getAttribute('href') ?? '';
+    this.openHref(href, { path: node.dataset.path, newTab: e.ctrlKey || e.metaKey || e.button === 1 });
+  }
+
+  /** Lien cliqué (lecture) ou Ctrl+cliqué (édition) : titre de la note, site, autre note. */
+  private openHref(href: string, opts: { path?: string; newTab: boolean }): void {
     if (!href) return;
     if (href.startsWith('#')) {
       this.scrollToAnchor(href);
@@ -644,7 +651,7 @@ export class Tab {
       return;
     }
     if (/^[a-z][a-z0-9+.-]+:/i.test(href) && !/^file:/i.test(href)) return;
-    this.host.openLink(this, { path: node.dataset.path, href }, e.ctrlKey || e.metaKey || e.button === 1);
+    this.host.openLink(this, { path: opts.path, href }, opts.newTab);
   }
 
   scrollToAnchor(anchor: string): void {
@@ -688,7 +695,13 @@ export class Tab {
 
   /** Réglages modifiés : nouveau rendu, correcteur, etc. */
   refreshSettings(): void {
-    if (this.editor) refreshSpellcheck(this.editor);
+    if (this.editor) {
+      // L'aperçu en direct change la hauteur des lignes : on garde le même texte sous les yeux.
+      const anchor = this.mode === 'source' ? this.captureAnchor() : null;
+      refreshSpellcheck(this.editor);
+      refreshLivePreview(this.editor);
+      if (anchor) this.restoreAnchor(anchor, true);
+    }
     this.renderedText = null;
     void this.rerender();
   }
