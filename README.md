@@ -1,6 +1,6 @@
 # Vitrum
 
-**Lire et modifier ses notes Markdown où qu'elles soient, avec le confort d'Obsidian.** Windows et macOS.
+**Vos notes Markdown, belles à lire et simples à écrire.** Windows et macOS. Site : **[vitrum.vena.city](https://vitrum.vena.city)**.
 
 Vitrum ouvre n'importe quel fichier `.md` du disque, sans coffre ni import : un double-clic sur la note suffit. Le mode lecture affiche la note comme Obsidian (propriétés, callouts, tâches, formules, diagrammes…). Le mode édition garde la note mise en forme, comme l'aperçu en direct d'Obsidian, et enregistre au fil de l'eau.
 
