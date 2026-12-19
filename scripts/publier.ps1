@@ -151,6 +151,11 @@ if (-not $SansCle) {
     Write-Host "    $(Join-Path $Sortie "$Fichier.sig")"
 }
 
+# Skill pour les assistants IA, sous un nom fixe (lien « latest » de la vitrine et du README). Seul ce PC
+# l'envoie : chaque version passe par les deux machines, dans un ordre ou dans l'autre.
+$Skill = Join-Path $Sortie "Vitrum-skill.zip"
+node scripts\skill-zip.mjs $Skill; Verifier "skill-zip.mjs"
+
 if ($Essai) { Write-Host "`nEssai terminé, rien n'est envoyé : $(Join-Path $Sortie $Fichier)" -ForegroundColor Green; exit 0 }
 
 Etape "Publication $Etiquette sur $Nom"
@@ -163,7 +168,7 @@ if (Reussit { gh release view $Etiquette -R $Nom }) {
     Verifier "gh release create"
     Write-Host "    brouillon créé"
 }
-gh release upload $Etiquette (Join-Path $Sortie $Fichier) (Join-Path $Sortie "$Fichier.sig") -R $Nom --clobber; Verifier "gh release upload"
+gh release upload $Etiquette (Join-Path $Sortie $Fichier) (Join-Path $Sortie "$Fichier.sig") $Skill -R $Nom --clobber; Verifier "gh release upload"
 $Fichiers = gh release view $Etiquette -R $Nom --json assets -q '.assets[].name'
 $Manquants = $Attendus | Where-Object { $Fichiers -notcontains $_ }
 if (-not $Manquants) {

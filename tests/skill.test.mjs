@@ -37,3 +37,21 @@ test('les exemples de placement sont ceux que Vitrum produit', () => {
     assert.equal(findBookmarks(placed)[0].from, b.from, `même place que Vitrum : ${line}`);
   }
 });
+
+test('archive de la skill : dossier vitrum au premier niveau, fichier intact', async () => {
+  const { skillZip } = await import('../scripts/skill-zip.mjs');
+  const { crc32 } = await import('node:zlib');
+  const archive = skillZip(skill);
+  const noms = [];
+  // Annuaire central : signature, puis nom, taille et somme de contrôle de chaque fichier.
+  for (let i = archive.indexOf(Buffer.from([0x50, 0x4b, 1, 2])); i >= 0; i = archive.indexOf(Buffer.from([0x50, 0x4b, 1, 2]), i + 4)) {
+    const longueur = archive.readUInt16LE(i + 28);
+    noms.push({ nom: archive.toString('utf8', i + 46, i + 46 + longueur), crc: archive.readUInt32LE(i + 16), offset: archive.readUInt32LE(i + 42) });
+  }
+  assert.deepEqual(noms.map((n) => n.nom), ['vitrum/', 'vitrum/SKILL.md']);
+  const fichier = noms[1];
+  const debut = fichier.offset + 30 + archive.readUInt16LE(fichier.offset + 26);
+  const contenu = archive.subarray(debut, debut + archive.readUInt32LE(fichier.offset + 22));
+  assert.equal(contenu.toString('utf8'), skill);
+  assert.equal(fichier.crc, crc32(contenu));
+});

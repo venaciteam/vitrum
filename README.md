@@ -47,6 +47,7 @@ Vitrum n'est pas signé : le message du système au premier lancement et les ét
 
 Pour qu'un assistant écrive des notes au format de Vitrum (surlignage, surligneurs colorés, callouts, commentaires `%%`, marque-pages à préserver…), Vitrum fournit un guide au format **skill** de la norme ouverte [Agent Skills](https://agentskills.io), lue par Claude Code, Codex et de nombreux autres outils : **[skills/vitrum/SKILL.md](skills/vitrum/SKILL.md)**.
 
+- **[Télécharger la skill](https://github.com/venaciteam/vitrum/releases/latest/download/Vitrum-skill.zip)** (`Vitrum-skill.zip`, le dossier `vitrum` et son `SKILL.md`) : à importer tel quel dans l'appli Claude (Personnaliser › Skills), ou à décompresser dans le dossier des skills de l'assistant.
 - **Depuis Vitrum** : Paramètres › Assistants IA › « Copier le guide » (à coller dans une conversation) ou « Enregistrer la skill… » (pour Claude Code, pour Codex, ou dans un autre dossier).
 - **À la main** : placer le fichier dans un dossier `vitrum`, lui-même dans le dossier des skills de l'assistant : `~/.claude/skills/vitrum/SKILL.md` pour Claude Code, `~/.agents/skills/vitrum/SKILL.md` pour Codex.
 - **Sans installation** : indiquer à l'assistant que les notes sont lues avec Vitrum et lui donner le lien de ce dépôt.
@@ -140,7 +141,7 @@ Organisation du code :
 | `src-tauri/windows/hooks.nsh` | ajouts à l'installateur Windows (« Ouvrir avec », application par défaut) |
 | `src/` | l'interface (TypeScript sans framework) : onglets, panneau des fichiers, plan, zoom, éditeur CodeMirror 6, Mermaid, KaTeX, highlight.js, icônes Lucide |
 | `tests/` | tests de l'éditeur (touche Entrée dans les listes), lancés par `npm test` |
-| `scripts/` | `publier.sh` (Mac) et `publier.ps1` (PC) fabriquent et publient une version, `chemins-neutres.sh` (Mac) et `publier.ps1` lui-même (PC) retirent du programme les chemins de la machine qui le fabrique, `latest-json.mjs` écrit le fichier des mises à jour, `version.mjs` change la version partout |
+| `scripts/` | `publier.sh` (Mac) et `publier.ps1` (PC) fabriquent et publient une version, `skill-zip.mjs` met la skill dans `Vitrum-skill.zip` (joint par le PC), `chemins-neutres.sh` (Mac) et `publier.ps1` lui-même (PC) retirent du programme les chemins de la machine qui le fabrique, `latest-json.mjs` écrit le fichier des mises à jour, `version.mjs` change la version partout |
 | `dev/` | note de démonstration, affichée par `npm run dev` |
 
 ### Publier une version
