@@ -140,7 +140,7 @@ Organisation du code :
 | `src-tauri/windows/hooks.nsh` | ajouts à l'installateur Windows (« Ouvrir avec », application par défaut) |
 | `src/` | l'interface (TypeScript sans framework) : onglets, panneau des fichiers, plan, zoom, éditeur CodeMirror 6, Mermaid, KaTeX, highlight.js, icônes Lucide |
 | `tests/` | tests de l'éditeur (touche Entrée dans les listes), lancés par `npm test` |
-| `scripts/` | `publier.sh` (Mac) et `publier.ps1` (PC) fabriquent et publient une version, `latest-json.mjs` écrit le fichier des mises à jour, `version.mjs` change la version partout |
+| `scripts/` | `publier.sh` (Mac) et `publier.ps1` (PC) fabriquent et publient une version, `chemins-neutres.sh` retire du programme les chemins de la machine qui le fabrique, `latest-json.mjs` écrit le fichier des mises à jour, `version.mjs` change la version partout |
 | `dev/` | note de démonstration, affichée par `npm run dev` |
 
 ### Publier une version

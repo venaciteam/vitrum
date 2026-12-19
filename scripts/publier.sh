@@ -9,6 +9,9 @@
 # ~/Library/Caches/venacity-build/vitrum), jamais sur le disque externe : plus rapide, et pas de
 # fichiers ._ sur l'exFAT. node_modules et target y sont gardés d'une version à l'autre.
 #
+# Les chemins de la machine sont retirés du programme (scripts/chemins-neutres.sh), puis contrôlés : arrêt avant
+# tout envoi si le dossier personnel y figure encore.
+#
 # Publication : la première machine crée la version en brouillon, la seconde la publie quand les
 # deux fichiers (Vitrum-Setup.exe et Vitrum-macOS.dmg) sont présents. « latest » ne bouge donc
 # qu'une fois la version complète.
@@ -98,6 +101,9 @@ V_CARGO="$(sed -n 's/^version *= *"\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
 ETIQUETTE="v$VERSION"
 echo "    $ETIQUETTE"
 
+etape "Chemins de cette machine (scripts/chemins-neutres.sh)"
+source scripts/chemins-neutres.sh "$CIBLE"
+
 etape "Dépendances et tests du cœur (npm ci, cargo test)"
 npm ci --no-audit --no-fund
 (cd src-tauri && cargo test --locked)
@@ -118,6 +124,10 @@ else
 fi
 DMG="$(ls -t src-tauri/target/release/bundle/dmg/*.dmg 2>/dev/null | head -1 || true)"
 [ -n "$DMG" ] || stop "aucun .dmg dans src-tauri/target/release/bundle/dmg"
+# Le programme part en public : il ne doit pas contenir le dossier personnel de la machine qui l'a fabriqué.
+PROGRAMME="src-tauri/target/release/bundle/macos/Vitrum.app/Contents/MacOS/vitrum"
+[ -f "$PROGRAMME" ] || stop "programme absent : $PROGRAMME"
+if LC_ALL=C grep -aqF "$HOME" "$PROGRAMME"; then stop "le programme contient le chemin $HOME (scripts/chemins-neutres.sh) : rien n'est envoyé."; fi
 cp "$DMG" "$SORTIE/$FICHIER"
 echo "    $SORTIE/$FICHIER"
 if [ "$SANS_CLE" = 0 ]; then
