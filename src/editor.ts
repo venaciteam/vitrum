@@ -33,6 +33,8 @@ import { yamlFrontmatter } from '@codemirror/lang-yaml';
 import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { tags as t } from '@lezer/highlight';
+import { bookmarkTitle, parseMarker, type BookmarkKind } from './bookmarks';
+import { bookmarkIcon } from './bookmarkview';
 import { icon } from './icons';
 import { continueMarkup } from './lists';
 import { linkClicks, livePreview, plainBrackets } from './livepreview';
@@ -341,6 +343,98 @@ function revealPos(view: EditorView, pos: number): void {
   if (effects.length) view.dispatch({ effects });
 }
 
+// --- Marque-pages (voir bookmarks.ts) : icône dans la marge de droite, à hauteur de la ligne ---
+
+class BookmarkIcon extends WidgetType {
+  constructor(
+    readonly kind: BookmarkKind,
+    readonly title: string,
+    readonly onClick: (line: number, anchor: HTMLElement) => void,
+  ) {
+    super();
+  }
+  eq(other: BookmarkIcon): boolean {
+    return other.kind === this.kind && other.title === this.title;
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const span = bookmarkIcon(this.kind, this.title);
+    span.classList.add('cm-bookmark');
+    span.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.onClick(view.state.doc.lineAt(view.posAtDOM(span)).number, span);
+    });
+    return span;
+  }
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+function bookmarkIcons(onClick: (line: number, anchor: HTMLElement) => void): Extension {
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      constructor(view: EditorView) {
+        this.decorations = this.build(view);
+      }
+      update(u: ViewUpdate) {
+        if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = this.build(u.view);
+      }
+      build(view: EditorView): DecorationSet {
+        const doc = view.state.doc;
+        // Une icône par ligne : le principal l'emporte sur un repère de la même ligne.
+        const lines = new Map<number, { kind: BookmarkKind; titles: string[] }>();
+        for (const { from, to } of view.visibleRanges) {
+          syntaxTree(view.state).iterate({
+            from,
+            to,
+            enter: (node) => {
+              if (node.name === 'FencedCode' || node.name === 'CodeBlock' || node.name === 'Frontmatter' || node.name === 'OfmCommentBlock') return false;
+              if (node.name !== 'OfmComment') return undefined;
+              const marker = parseMarker(view.state.sliceDoc(node.from, node.to));
+              if (marker) {
+                const start = doc.lineAt(node.from).from;
+                const entry = lines.get(start) ?? { kind: marker.kind, titles: [] };
+                if (marker.kind === 'main') entry.kind = 'main';
+                entry.titles.push(bookmarkTitle(marker.kind, marker.note));
+                lines.set(start, entry);
+              }
+              return false;
+            },
+          });
+        }
+        const ranges = [...lines.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([pos, e]) => Decoration.widget({ widget: new BookmarkIcon(e.kind, e.titles.join('\n'), onClick), side: -1 }).range(pos));
+        return Decoration.set(ranges);
+      }
+    },
+    { decorations: (v) => v.decorations },
+  );
+}
+
+/** Déplie ce qui cache la ligne `line`. */
+export function revealLine(view: EditorView, line: number): void {
+  const doc = view.state.doc;
+  revealPos(view, doc.line(Math.max(1, Math.min(line, doc.lines))).from);
+}
+
+/** Hauteur à l'écran du haut de la ligne `line`, même hors de la partie affichée (estimation). */
+export function editorLineTop(view: EditorView, line: number): number {
+  const doc = view.state.doc;
+  const pos = doc.line(Math.max(1, Math.min(line, doc.lines))).from;
+  return view.documentTop + view.lineBlockAt(pos).top;
+}
+
+/** Ligne du curseur, si elle est visible entre `top` et `bottom` (coordonnées de la fenêtre). */
+export function visibleCursorLine(view: EditorView, top: number, bottom: number): number | null {
+  const head = view.state.selection.main.head;
+  const coords = view.coordsAtPos(head);
+  if (!coords || coords.bottom < top || coords.top > bottom) return null;
+  return view.state.doc.lineAt(head).number;
+}
+
 const frenchPhrases = EditorState.phrases.of({
   Find: 'Rechercher',
   Replace: 'Remplacer',
@@ -369,6 +463,8 @@ export interface EditorOptions {
   onFolds: (lines: number[]) => void;
   /** Ctrl+clic (⌘+clic) sur un lien : adresse ou cible du `[[wikilink]]`. */
   onOpenLink: (href: string) => void;
+  /** Clic sur l'icône d'un marque-page, dans la marge. */
+  onBookmark: (line: number, anchor: HTMLElement) => void;
 }
 
 const editable = new Compartment();
@@ -415,6 +511,7 @@ function extensions(opts: EditorOptions): Extension[] {
     preview.of(previewExt()),
     linkClicks((href) => opts.onOpenLink(href)),
     plainBrackets,
+    bookmarkIcons((line, anchor) => opts.onBookmark(line, anchor)),
     highlightSelectionMatches(),
     search({ top: true }),
     frenchPhrases,

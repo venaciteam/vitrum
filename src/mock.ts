@@ -30,8 +30,12 @@ export async function mockCall<T>(cmd: string, args: Record<string, unknown>): P
     case 'write_file':
       files.set(String(args.path), String(args.content));
       return r(Date.now());
-    case 'render_markdown':
-      return r(String(args.content) === sample ? sampleHtml : `<p>${String(args.content).slice(0, 2000)}</p>`);
+    case 'render_markdown': {
+      // Marque-pages posés ou retirés dans l'exemple : même rendu (ils sont invisibles en lecture).
+      const strip = (s: string) => s.replace(/%%(?:📌|🚩)(?:(?!%%)[^\n])*%%/gu, '');
+      const content = String(args.content);
+      return r(strip(content) === strip(sample) ? sampleHtml : `<p>${content.slice(0, 2000)}</p>`);
+    }
     case 'resolve_link':
       return r(null);
     case 'list_dir': {

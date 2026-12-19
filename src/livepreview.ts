@@ -5,6 +5,7 @@ import { RangeSet, type EditorState, type Extension, type Range } from '@codemir
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { foldState, syntaxTree } from '@codemirror/language';
 import type { SyntaxNode } from '@lezer/common';
+import { parseMarker } from './bookmarks';
 import { icon } from './icons';
 import { parseHtmlTag } from './mdsyntax';
 import { CALLOUT_ICONS } from './reader';
@@ -243,6 +244,13 @@ class Builder {
         const node = ref.node;
         const name = node.name;
         if (name === 'FencedCode' || name === 'CodeBlock' || name === 'Frontmatter' || name === 'HTMLBlock' || name === 'Image' || name === 'WikiEmbed') {
+          return false;
+        }
+        // Commentaires `%%…%%` : toujours affichés, grisés (rien à masquer dedans). Sauf les
+        // marque-pages, remplacés par leur icône dans la marge (voir bookmarkIcons, editor.ts).
+        if (name === 'OfmCommentBlock') return false;
+        if (name === 'OfmComment') {
+          if (parseMarker(this.state.sliceDoc(node.from, node.to))) this.hide(node.from, node.to);
           return false;
         }
         if (node.getChild('HTMLTag')) this.htmlTags(node);

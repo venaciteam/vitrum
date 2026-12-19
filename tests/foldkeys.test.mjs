@@ -31,3 +31,11 @@ test('une ligne disparue ne replie rien', () => {
   assert.deepEqual(linesForKeys('# Autre', ['0:## Supprimé']), []);
   assert.deepEqual(keysForLines('# A', []), []);
 });
+
+test('un marque-page posé sur une ligne repliée ne change pas sa clé', () => {
+  assert.equal(foldLineText('## %%📌%%Titre'), '## Titre');
+  assert.equal(foldLineText('- [x] %%🚩 à revoir%%Tâche'), '- [ ] Tâche');
+  const before = '# A\n## Titre\ntexte';
+  const after = '# A\n## %%📌 reprendre%%Titre\ntexte';
+  assert.deepEqual(linesForKeys(after, keysForLines(before, [2])), [2]);
+});

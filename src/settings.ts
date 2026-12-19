@@ -23,6 +23,8 @@ export interface Settings {
   rightOpen: boolean;
   leftWidth: number;
   rightWidth: number;
+  /** Liste des marque-pages ouverte à droite de la note (quand la place le permet). */
+  bookmarkList: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -41,6 +43,7 @@ const DEFAULTS: Settings = {
   rightOpen: false,
   leftWidth: 260,
   rightWidth: 260,
+  bookmarkList: true,
 };
 
 export interface Session {

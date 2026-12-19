@@ -15,10 +15,19 @@ Une simple ligne suivante reste une nouvelle ligne.%% commentaire caché %%
 
 <mark style="background: #3A7BFFA6;">**[À L'ÉCRAN]** Surligneur d'Obsidian en HTML, avec *italique*</mark> puis du texte <u>souligné</u> et <span style="color: #e5534b">coloré</span>.
 
+## Commentaires
+
+Une phrase réécrite. %% avant : « l'ancienne version, gardée pour mémoire » %% La suite du paragraphe reste normale.
+
+%%
+Un commentaire sur plusieurs lignes :
+grisé en édition, absent en lecture.
+%%
+
 ## Liens
 
 - Lien externe : [Obsidian](https://obsidian.md)
-- Wikilink : [[Autre note|une autre note]] et [[Note introuvable]]
+- %%🚩 vérifier les liens%%Wikilink : [[Autre note|une autre note]] et [[Note introuvable]]
 - Lien vers un titre : [[#Tableaux]]
 
 ## Callouts
@@ -38,7 +47,7 @@ Une simple ligne suivante reste une nouvelle ligne.%% commentaire caché %%
 ### En cours
 
 - [x] Écrire le moteur Markdown
-- [ ] Tester sur le Mac
+- [ ] %%🚩%%Tester sur le Mac
 	- [ ] Sous-tâche
 	- Simple puce imbriquée
 
@@ -77,7 +86,7 @@ graph LR
 
 ## Maths
 
-L'énergie $E = mc^2$, et une formule centrée :
+%%📌%%L'énergie $E = mc^2$, et une formule centrée :
 
 $$
 \int_0^1 x^2\,dx = \frac{1}{3}

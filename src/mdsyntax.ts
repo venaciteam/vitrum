@@ -2,7 +2,7 @@
 // #tags. Sert aux deux styles d'édition (couleurs) et à l'aperçu en direct (livepreview.ts).
 // Sans DOM : testé par tests/mdsyntax.test.mjs.
 import { Tag, tags as t } from '@lezer/highlight';
-import type { InlineContext, MarkdownConfig } from '@lezer/markdown';
+import type { BlockContext, InlineContext, Line, MarkdownConfig } from '@lezer/markdown';
 
 export const highlightTag = Tag.define();
 export const hashtagTag = Tag.define();
@@ -86,7 +86,69 @@ const Hashtag: MarkdownConfig = {
   ],
 };
 
-export const obsidianSyntax: MarkdownConfig[] = [Highlight, WikiLink, Hashtag];
+// --- Commentaires `%%…%%` : mêmes règles que le rendu de la lecture (comrak) ---
+// En ligne : ouverture et fermeture sur la même ligne. En bloc : une ligne qui commence par `%%`
+// sans autre `%` ouvre un commentaire jusqu'au `%%` suivant, sur une ligne plus bas. Ce qui suit
+// la fermeture sur cette ligne reste du texte brut (la lecture l'analyse, pas l'éditeur).
+
+/** Ligne qui ouvre un commentaire sur plusieurs lignes. */
+function opensCommentBlock(text: string, pos: number): boolean {
+  return text.startsWith('%%', pos) && !text.includes('%', pos + 2);
+}
+
+const Comments: MarkdownConfig = {
+  defineNodes: [
+    // `Comment` et `CommentBlock` existent déjà : ce sont les commentaires HTML `<!-- -->`.
+    { name: 'OfmComment', style: t.comment },
+    { name: 'OfmCommentBlock', style: t.comment, block: true },
+    { name: 'OfmCommentMark', style: t.comment },
+  ],
+  parseBlock: [
+    {
+      name: 'OfmCommentBlock',
+      parse(cx: BlockContext, line: Line) {
+        if (!opensCommentBlock(line.text, line.pos)) return false;
+        const from = cx.lineStart + line.pos;
+        const marks = [cx.elt('OfmCommentMark', from, from + 2)];
+        let to = cx.lineStart + line.text.length;
+        // `depth` (conteneurs encore ouverts : liste, citation) existe mais n'est pas déclaré ; les
+        // blocs de code de Lezer s'en servent de la même façon pour s'arrêter à la fin d'une liste.
+        while (cx.nextLine() && (line as Line & { depth: number }).depth >= cx.depth) {
+          const close = line.text.indexOf('%%', line.pos);
+          to = cx.lineStart + line.text.length;
+          if (close >= 0) {
+            to = cx.lineStart + close + 2;
+            marks.push(cx.elt('OfmCommentMark', to - 2, to));
+            cx.nextLine();
+            break;
+          }
+        }
+        cx.addElement(cx.elt('OfmCommentBlock', from, to, marks));
+        return true;
+      },
+      // Comme dans la lecture, il interrompt un paragraphe.
+      endLeaf: (_cx: BlockContext, line: Line) => opensCommentBlock(line.text, line.pos),
+      before: 'FencedCode',
+    },
+  ],
+  parseInline: [
+    {
+      name: 'OfmComment',
+      parse(cx: InlineContext, next: number, pos: number) {
+        if (next !== 37 /* % */ || cx.char(pos + 1) !== 37) return -1;
+        const rest = cx.slice(pos + 2, cx.end);
+        const close = rest.indexOf('%%');
+        const newline = rest.indexOf('\n');
+        if (close < 0 || (newline >= 0 && newline < close)) return -1;
+        const end = pos + 2 + close + 2;
+        return cx.addElement(cx.elt('OfmComment', pos, end, [cx.elt('OfmCommentMark', pos, pos + 2), cx.elt('OfmCommentMark', end - 2, end)]));
+      },
+      before: 'Emphasis',
+    },
+  ],
+};
+
+export const obsidianSyntax: MarkdownConfig[] = [Highlight, WikiLink, Hashtag, Comments];
 
 // --- Balises HTML de mise en forme dans le texte (`<mark style="…">`, `<u>`, `<span style="color: …">`…) ---
 // L'aperçu en direct les affiche comme la lecture : balises masquées, texte mis en forme.

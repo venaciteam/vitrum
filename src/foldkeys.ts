@@ -4,9 +4,15 @@
 // Le numéro change dès qu'on ajoute une ligne plus haut (ou qu'une autre application modifie la
 // note) ; le texte, lui, reste. Une case cochée ou décochée garde la même clé, le retrait aussi.
 
-/** Texte qui identifie une ligne repliable : sans retrait ni état de la case à cocher. */
+/**
+ * Texte qui identifie une ligne repliable : sans retrait, ni état de la case à cocher, ni
+ * marque-page (`%%📌%%`, `%%🚩 note%%` : en poser un sur un titre replié le garde replié).
+ */
 export function foldLineText(line: string): string {
-  return line.trim().replace(/^((?:>\s*)*(?:[-*+]|\d+[.)])\s+\[).\]/, '$1 ]');
+  return line
+    .replace(/%%(?:📌|🚩)(?:(?!%%)[^\n])*%%/gu, '')
+    .trim()
+    .replace(/^((?:>\s*)*(?:[-*+]|\d+[.)])\s+\[).\]/, '$1 ]');
 }
 
 /** Parcourt les lignes avec leur clé (`rang:texte`, le rang départage deux lignes identiques). */

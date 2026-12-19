@@ -72,6 +72,7 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
       if ('strictLineBreaks' in changed || 'theme' in changed || 'spellcheck' in changed || 'livePreview' in changed) {
         this.tabs.forEach((t) => t.refreshSettings());
       }
+      if ('bookmarkList' in changed) this.tabs.forEach((t) => t.syncBookmarkList());
       this.layout();
     });
 
@@ -125,6 +126,7 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
       t.tabEl.classList.toggle('is-active', t === tab);
     }
     tab.refreshEmptyState();
+    tab.shown();
     tab.tabEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.explorer.follow(tab.path);
     this.onTabChanged(tab);
@@ -258,7 +260,8 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
     const reuse = this.active && (!this.active.file || !opts.newTab) ? this.active : null;
     if (reuse?.file && !(await this.confirmClose([reuse]))) return null;
     const tab = reuse ?? this.createTab();
-    const ok = await tab.open(path, opts.mode);
+    // Lien vers un titre : on va au titre, pas au marque-page.
+    const ok = await tab.open(path, opts.mode, !opts.anchor);
     if (!ok) {
       if (!reuse) {
         this.tabs.splice(this.tabs.indexOf(tab), 1);
@@ -434,6 +437,9 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
       iconButton('file-plus', `Nouveau fichier (${modKey}N)`, () => void this.newFileDialog()),
       iconButton('folder-open', 'Ouvrir un dossier', () => void this.openFolderDialog()),
       iconButton('history', 'Fichiers récents', (e) => this.recentMenu().showBelow(e.currentTarget as HTMLElement)),
+      el('div', 'side-dock-separator'),
+      iconButton('bookmark-plus', 'Poser le marque-page là où vous en êtes (la note s’ouvrira à cet endroit)', () => this.active?.placeBookmark('main')),
+      iconButton('flag', 'Ajouter un repère (passage à revoir, point important)', () => this.active?.placeBookmark('mark')),
     );
     const bottom = el('div', 'side-dock-settings');
     const themeBtn = iconButton('sun', 'Thème', (e) => this.themeMenu().showBelow(e.currentTarget as HTMLElement));

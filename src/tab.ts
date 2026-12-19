@@ -1,6 +1,8 @@
 // Un onglet : un fichier, sa vue de lecture et son éditeur.
 import type { EditorView } from '@codemirror/view';
 import { api, errorMessage, modKey, type FileData } from './api';
+import { bookmarkExcerpt, editBookmark, findBookmarks, placeBookmark, removeBookmark, type Bookmark, type BookmarkKind } from './bookmarks';
+import { BookmarkList, ReaderBookmarkIcons } from './bookmarkview';
 import {
   applyDiskText,
   applyFolds,
@@ -12,9 +14,12 @@ import {
   refreshSpellcheck,
   resetEditor,
   editorLineAtY,
+  editorLineTop,
+  revealLine as editorRevealLine,
   scrollEditorLineTo,
   scrollToLine as editorScrollToLine,
   setReadonly,
+  visibleCursorLine,
 } from './editor';
 import { FindBar } from './find';
 import { ReaderFolds, loadFolds, saveFolds } from './folds';
@@ -24,7 +29,7 @@ import { headingsOf } from './outline';
 import { basename, dirname, stem } from './paths';
 import { elementForLine, enhance, findHeading, lineAtY, scrollToElement, yForLine } from './reader';
 import { settings, type Mode } from './settings';
-import { el, notice } from './ui';
+import { el, Menu, notice, openModal } from './ui';
 
 export interface TabHost {
   onTabChanged(tab: Tab): void;
@@ -100,6 +105,15 @@ export class Tab {
   /** Titres et éléments de liste repliés (clés de folds.ts), partagés par les deux modes. */
   private foldKeys: string[] = [];
   private readerFolds: ReaderFolds | null = null;
+  private contentEl: HTMLElement;
+  /** Marque-pages de la note (voir bookmarks.ts), relus à chaque modification. */
+  private bookmarks: Bookmark[] = [];
+  private readerMarks: ReaderBookmarkIcons;
+  private bookmarkList: BookmarkList;
+  private glide: { stop: () => void } | null = null;
+  /** Ouverture : défilement jusqu'au marque-page dès que la note est affichée et visible. */
+  private glidePending = false;
+  private viewReady = false;
 
   constructor(private host: TabHost) {
     // En-tête de l'onglet dans la barre.
@@ -137,7 +151,7 @@ export class Tab {
     header.append(titleBox, actions);
 
     this.banner = el('div', 'view-banner is-hidden');
-    const content = el('div', 'view-content');
+    const content = (this.contentEl = el('div', 'view-content'));
 
     this.readerScroll = el('div', 'markdown-reading-view');
     const readerSizer = (this.readerSizer = el('div', 'markdown-preview-sizer'));
@@ -147,6 +161,13 @@ export class Tab {
     this.readerScroll.append(readerSizer);
     this.rendered.addEventListener('click', (e) => this.onReaderClick(e));
     this.rendered.addEventListener('auxclick', (e) => e.button === 1 && this.onReaderClick(e));
+    this.rendered.addEventListener('contextmenu', (e) => this.onReaderContextMenu(e));
+    this.readerMarks = new ReaderBookmarkIcons(readerSizer, this.rendered, (line, anchor) => this.bookmarkMenu(line, anchor));
+    this.bookmarkList = new BookmarkList({
+      go: (b) => this.goToBookmark(b),
+      edit: (b) => this.editBookmarkNote(b),
+      remove: (b) => this.removeBookmarkAt(b),
+    });
 
     this.sourceScroll = el('div', 'markdown-source-view');
     const sourceSizer = (this.sourceSizer = el('div', 'markdown-source-sizer'));
@@ -170,11 +191,12 @@ export class Tab {
       () => this.readerScroll,
       (node) => this.readerFolds?.reveal(node),
     );
-    content.append(this.findBar.dom, this.readerScroll, this.sourceScroll, this.emptyEl);
+    content.append(this.findBar.dom, this.readerScroll, this.sourceScroll, this.emptyEl, this.bookmarkList.dom);
     this.dom.append(header, this.banner, content);
     const fit = new ResizeObserver(() => this.fitZoom());
     fit.observe(readerSizer);
     fit.observe(sourceSizer);
+    fit.observe(content);
     this.showPane('empty');
     this.updateHeader();
   }
@@ -197,7 +219,8 @@ export class Tab {
 
   // --- Chargement ---
 
-  async open(path: string, mode?: Mode): Promise<boolean> {
+  /** `toBookmark` : défiler jusqu'au marque-page principal (pas pour un lien vers un titre). */
+  async open(path: string, mode?: Mode, toBookmark = true): Promise<boolean> {
     let data: FileData;
     try {
       data = await api.readFile(path);
@@ -208,11 +231,11 @@ export class Tab {
     await this.flush();
     const previous = this.file?.path;
     if (previous && previous !== data.path) void api.forgetFile(previous).catch(() => {});
-    this.load(data, mode ?? settings.defaultMode);
+    this.load(data, mode ?? settings.defaultMode, toBookmark);
     return true;
   }
 
-  private load(data: FileData, mode: Mode): void {
+  private load(data: FileData, mode: Mode, toBookmark: boolean): void {
     this.file = data;
     this.text = data.content;
     this.savedText = data.content;
@@ -235,7 +258,14 @@ export class Tab {
     this.mode = mode;
     this.readerScroll.scrollTop = 0;
     this.sourceScroll.scrollTop = 0;
-    void this.showMode(null);
+    this.glide?.stop();
+    this.refreshBookmarks();
+    this.glidePending = toBookmark && this.bookmarks.some((b) => b.kind === 'main');
+    this.viewReady = false;
+    void this.showMode(null).then(() => {
+      this.viewReady = true;
+      this.maybeGlide();
+    });
   }
 
   setEmpty(): void {
@@ -245,6 +275,10 @@ export class Tab {
     this.renderedText = null;
     this.foldKeys = [];
     this.readerFolds = null;
+    this.glide?.stop();
+    this.glidePending = false;
+    this.refreshBookmarks();
+    this.readerMarks.update([]);
     this.setDirty(false);
     this.hideBanner();
     this.emptyEl.replaceChildren();
@@ -304,6 +338,7 @@ export class Tab {
     for (const sizer of [this.readerSizer, this.sourceSizer]) {
       sizer.style.marginBottom = z < 1 ? `${-(1 - z) * sizer.offsetHeight}px` : '';
     }
+    this.layoutBookmarkList();
   }
 
   // --- Position de lecture ---
@@ -404,6 +439,7 @@ export class Tab {
         onSave: () => void this.save(true),
         onFolds: (lines) => this.storeFolds(lines),
         onOpenLink: (href) => this.openHref(href, { newTab: false }),
+        onBookmark: (line, anchor) => this.bookmarkMenu(line, anchor),
       });
     }
     return this.editor;
@@ -428,6 +464,7 @@ export class Tab {
     if (seq !== this.renderSeq) return;
     const folds = new ReaderFolds(this.rendered, linesForKeys(text, this.foldKeys), () => this.storeFolds(folds.lines()));
     this.readerFolds = folds;
+    this.readerMarks.update(findBookmarks(text));
     this.findBar.refresh();
   }
 
@@ -476,6 +513,7 @@ export class Tab {
     clearTimeout(this.statsTimer);
     this.statsTimer = window.setTimeout(() => {
       this.updateStats();
+      this.refreshBookmarks();
       this.host.onTabChanged(this);
     }, 400);
   }
@@ -576,6 +614,7 @@ export class Tab {
     if (!data.readonly) this.hideBanner();
     this.setDirty(false);
     this.updateStats();
+    this.refreshBookmarks();
     void this.rerender();
     this.host.onTabChanged(this);
   }
@@ -679,6 +718,243 @@ export class Tab {
     }
   }
 
+  // --- Marque-pages ---
+
+  private refreshBookmarks(): void {
+    const text = this.currentText();
+    this.bookmarks = this.file ? findBookmarks(text) : [];
+    this.bookmarkList.update(this.bookmarks.map((b) => ({ bookmark: b, excerpt: bookmarkExcerpt(text, b.line) })));
+  }
+
+  /** La liste n'est ouverte à droite que si elle ne couvre pas le texte. */
+  private layoutBookmarkList(): void {
+    if (!this.file || !this.contentEl.clientWidth) return;
+    const text = (this.mode === 'source' ? this.cmHost : this.rendered).getBoundingClientRect();
+    if (!text.width) return;
+    // Marge des icônes de marque-page et barre de défilement, puis largeur de la liste.
+    const free = this.contentEl.getBoundingClientRect().right - text.right - 44;
+    this.bookmarkList.setCompact(free < 240);
+  }
+
+  /** Liste ouverte ou réduite (réglage commun à tous les onglets). */
+  syncBookmarkList(): void {
+    this.bookmarkList.sync();
+  }
+
+  /** L'onglet vient d'être affiché. */
+  shown(): void {
+    this.maybeGlide();
+    this.layoutBookmarkList();
+  }
+
+  private maybeGlide(): void {
+    if (!this.glidePending || !this.viewReady || !this.dom.classList.contains('is-active')) return;
+    this.glidePending = false;
+    const main = this.bookmarks.find((b) => b.kind === 'main');
+    // La note s'affiche d'abord en haut, puis descend jusqu'au marque-page.
+    if (main) this.glideTo(main.line, 300);
+  }
+
+  /** Ligne affichée à la hauteur `y` de la fenêtre (mode courant). */
+  private lineTop(line: number): number | null {
+    if (this.mode === 'source') return this.editor ? editorLineTop(this.editor, line) : null;
+    return yForLine(this.rendered, line);
+  }
+
+  private revealLine(line: number): void {
+    if (this.mode === 'source') {
+      if (this.editor) editorRevealLine(this.editor, line);
+      return;
+    }
+    const target = elementForLine(this.rendered, line);
+    if (target) this.readerFolds?.reveal(target);
+  }
+
+  /**
+   * Défile en douceur jusqu'à la ligne `line`, placée vers le haut de la vue. S'arrête dès qu'on
+   * fait défiler soi-même, clique ou tape.
+   */
+  private glideTo(line: number, delay = 0): void {
+    this.glide?.stop();
+    if (!this.file) return;
+    this.revealLine(line);
+    const scroller = this.scroller;
+    const mode = this.mode;
+    const offset = () => Math.round(Math.min(120, scroller.clientHeight * 0.2));
+    const goal = (): number | null => {
+      const y = this.lineTop(line);
+      if (y === null) return null;
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      return Math.max(0, Math.min(max, scroller.scrollTop + y - scroller.getBoundingClientRect().top - offset()));
+    };
+    let raf = 0;
+    let start = 0;
+    let from = 0;
+    let duration = 0;
+    let last = -1;
+    const interrupts = ['wheel', 'pointerdown', 'touchstart'] as const;
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      for (const ev of interrupts) scroller.removeEventListener(ev, stop);
+      window.removeEventListener('keydown', stop, true);
+      if (this.glide === handle) this.glide = null;
+    };
+    const handle = { stop };
+    const step = (now: number) => {
+      if (this.mode !== mode || !this.file) return stop();
+      // Barre de défilement déplacée à la main : on laisse faire.
+      if (last >= 0 && Math.abs(scroller.scrollTop - last) > 2) return stop();
+      const target = goal();
+      if (target === null) return stop();
+      if (!start) {
+        start = now;
+        from = scroller.scrollTop;
+        duration = Math.min(900, 250 + Math.abs(target - from) / 6);
+      }
+      const p = Math.min(1, (now - start) / duration);
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      scroller.scrollTop = from + (target - from) * eased;
+      last = scroller.scrollTop;
+      if (p < 1) {
+        raf = requestAnimationFrame(step);
+        return;
+      }
+      stop();
+      // Position exacte (images et diagrammes qui finissent de s'afficher compris).
+      this.restoreAnchor({ line, offset: offset(), atTop: false });
+    };
+    for (const ev of interrupts) scroller.addEventListener(ev, stop, { passive: true });
+    window.addEventListener('keydown', stop, true);
+    this.glide = handle;
+    const timer = window.setTimeout(() => (raf = requestAnimationFrame(step)), delay);
+  }
+
+  goToBookmark(b: Bookmark): void {
+    const fresh = this.resolveBookmark(b) ?? b;
+    if (this.mode === 'source' && this.editor) {
+      // Le curseur va au marque-page : on peut reprendre l'écriture là.
+      this.editor.dispatch({ selection: { anchor: Math.min(fresh.to, this.editor.state.doc.length) } });
+      this.editor.focus();
+    }
+    this.glideTo(fresh.line);
+  }
+
+  /** Ligne où l'on en est : celle du curseur s'il est à l'écran, sinon le haut de la vue. */
+  private readingLine(): number {
+    const r = this.scroller.getBoundingClientRect();
+    if (this.mode === 'source' && this.editor) {
+      return visibleCursorLine(this.editor, r.top, r.bottom) ?? Math.floor(editorLineAtY(this.editor, r.top + 40));
+    }
+    return Math.floor(lineAtY(this.rendered, r.top + 40).line);
+  }
+
+  private canEditBookmarks(): boolean {
+    if (!this.file) {
+      notice('Ouvrez une note pour y poser un marque-page.');
+      return false;
+    }
+    if (this.file.readonly) {
+      notice('Fichier en lecture seule : les marque-pages ne peuvent pas y être enregistrés.');
+      return false;
+    }
+    return true;
+  }
+
+  /** Marque-page principal (déplacé s'il existe) ou repère, à la ligne donnée ou là où l'on en est. */
+  placeBookmark(kind: BookmarkKind, line?: number): void {
+    if (!this.canEditBookmarks()) return;
+    const text = this.currentText();
+    const placed = placeBookmark(text, line ?? this.readingLine(), kind);
+    if (!placed) {
+      notice('Aucun texte où poser un marque-page ici.');
+    } else if (placed.text === text) {
+      notice(kind === 'main' ? 'Le marque-page est déjà ici.' : 'Il y a déjà un repère sur cette ligne.', 2500);
+    } else {
+      this.applyBookmarkText(placed.text);
+    }
+    if (this.mode === 'source') this.editor?.focus();
+  }
+
+  private applyBookmarkText(text: string): void {
+    this.setText(text);
+    this.refreshBookmarks();
+    if (this.mode === 'preview') void this.rerender();
+  }
+
+  /** Le marque-page `b` dans le texte actuel (la liste peut avoir un temps de retard sur la saisie). */
+  private resolveBookmark(b: Bookmark): Bookmark | null {
+    const same = findBookmarks(this.currentText()).filter((x) => x.kind === b.kind && x.note === b.note);
+    return same.sort((x, y) => Math.abs(x.from - b.from) - Math.abs(y.from - b.from))[0] ?? null;
+  }
+
+  private removeBookmarkAt(b: Bookmark): void {
+    const fresh = this.resolveBookmark(b);
+    if (fresh && this.canEditBookmarks()) this.applyBookmarkText(removeBookmark(this.currentText(), fresh));
+  }
+
+  private changeBookmarkKind(b: Bookmark, kind: BookmarkKind): void {
+    const fresh = this.resolveBookmark(b);
+    if (fresh && this.canEditBookmarks()) this.applyBookmarkText(editBookmark(this.currentText(), fresh, { kind }));
+  }
+
+  private editBookmarkNote(b: Bookmark): void {
+    if (!this.canEditBookmarks()) return;
+    const input = el('input', 'bookmark-note-input');
+    input.type = 'text';
+    input.value = b.note;
+    input.placeholder = 'Pourquoi ce marque-page ? (facultatif)';
+    openModal(b.kind === 'main' ? 'Note du marque-page' : 'Note du repère', (content, close) => {
+      const save = () => {
+        close();
+        const fresh = this.resolveBookmark(b);
+        if (fresh) this.applyBookmarkText(editBookmark(this.currentText(), fresh, { note: input.value }));
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          save();
+        }
+      });
+      const row = el('div', 'modal-button-container');
+      const ok = el('button', 'mod-cta', 'Enregistrer');
+      ok.addEventListener('click', save);
+      const cancel = el('button', '', 'Annuler');
+      cancel.addEventListener('click', close);
+      row.append(ok, cancel);
+      content.append(input, row);
+    });
+    // La fenêtre est affichée : la saisie va tout de suite au champ (pas à la note derrière).
+    input.focus();
+    input.select();
+  }
+
+  /** Clic sur l'icône d'un marque-page (marge de la lecture ou de l'édition). */
+  private bookmarkMenu(line: number, anchor: HTMLElement): void {
+    const here = findBookmarks(this.currentText()).filter((b) => b.line === line);
+    if (!here.length) return;
+    const m = new Menu();
+    for (const b of here) {
+      const which = here.length > 1 ? (b.kind === 'main' ? ' du marque-page' : ' du repère') : '';
+      m.addItem({ title: `${b.note ? 'Modifier la note' : 'Ajouter une note'}${which}…`, icon: 'pencil', onClick: () => this.editBookmarkNote(b) });
+      if (b.kind === 'mark') m.addItem({ title: 'En faire le marque-page principal', icon: 'bookmark', onClick: () => this.changeBookmarkKind(b, 'main') });
+      else m.addItem({ title: 'En faire un repère', icon: 'flag', onClick: () => this.changeBookmarkKind(b, 'mark') });
+      m.addItem({ title: b.kind === 'main' ? 'Retirer le marque-page' : 'Retirer le repère', icon: 'x', warning: true, onClick: () => this.removeBookmarkAt(b) });
+      m.addSeparator();
+    }
+    m.showBelow(anchor, true);
+  }
+
+  /** Clic droit dans la lecture : poser un marque-page sur ce paragraphe. */
+  private onReaderContextMenu(e: MouseEvent): void {
+    if (!this.file || window.getSelection()?.toString()) return;
+    const line = Math.floor(lineAtY(this.rendered, e.clientY).line);
+    new Menu()
+      .addItem({ title: 'Poser le marque-page ici', icon: 'bookmark', onClick: () => this.placeBookmark('main', line) })
+      .addItem({ title: 'Ajouter un repère ici', icon: 'flag', onClick: () => this.placeBookmark('mark', line) })
+      .showAtMouse(e);
+  }
+
   find(): void {
     if (!this.file) return;
     if (this.mode === 'preview') this.findBar.open();
@@ -739,6 +1015,9 @@ export class Tab {
   destroy(): void {
     clearTimeout(this.saveTimer);
     clearTimeout(this.statsTimer);
+    this.glide?.stop();
+    this.readerMarks.destroy();
+    this.bookmarkList.destroy();
     if (this.file) void api.forgetFile(this.file.path).catch(() => {});
     this.editor?.destroy();
     this.dom.remove();

@@ -50,3 +50,23 @@ test('balises HTML de mise en forme', () => {
   assert.equal(parseHtmlTag('<br/>'), null);
   assert.equal(safeStyle('background: url(http://x); color: blue'), 'color: blue');
 });
+
+test('commentaires %% en ligne (mêmes règles que la lecture)', () => {
+  assert.deepEqual(nodes('aussi. %% avant : « texte » %% En 2023', 'OfmComment'), ['OfmComment:%% avant : « texte » %%']);
+  assert.deepEqual(nodes('%%📌%%La troisième', 'OfmComment', 'OfmCommentBlock'), ['OfmComment:%%📌%%']);
+  assert.deepEqual(nodes('%%%%suite', 'OfmComment'), ['OfmComment:%%%%']);
+  assert.deepEqual(nodes('x %%a **gras** b%% y', 'OfmComment', 'StrongEmphasis'), ['OfmComment:%%a **gras** b%%']);
+  assert.deepEqual(nodes('100 % et %%pas fermé', 'OfmComment'), []);
+  // La lecture ne ferme pas un commentaire en ligne à la ligne suivante.
+  assert.deepEqual(nodes('x %%aa\nbb%% y', 'OfmComment', 'OfmCommentBlock'), []);
+  assert.deepEqual(nodes('`%%dans du code%%`', 'OfmComment'), []);
+  assert.deepEqual(nodes('## Titre %%note%%', 'OfmComment'), ['OfmComment:%%note%%']);
+});
+
+test('commentaires %% sur plusieurs lignes', () => {
+  assert.deepEqual(nodes('%%\n# caché\n\n- liste\n%%suite', 'OfmCommentBlock', 'ATXHeading1'), ['OfmCommentBlock:%%\n# caché\n\n- liste\n%%']);
+  assert.deepEqual(nodes('avant\n%%\naa%%', 'OfmCommentBlock', 'Paragraph'), ['Paragraph:avant', 'OfmCommentBlock:%%\naa%%']);
+  assert.deepEqual(nodes('%%\njamais fermé\n\nfin', 'OfmCommentBlock'), ['OfmCommentBlock:%%\njamais fermé\n\nfin']);
+  assert.deepEqual(nodes('- %%\n  aa%%bb', 'OfmCommentBlock'), ['OfmCommentBlock:%%\n  aa%%']);
+  assert.deepEqual(nodes('```\n%%\ncode\n%%\n```', 'OfmCommentBlock', 'OfmComment'), []);
+});
