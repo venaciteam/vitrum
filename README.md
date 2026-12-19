@@ -32,6 +32,8 @@ Vitrum n'est pas signé : le message du système au premier lancement et les ét
 
 - **Mode lecture** : rendu final comme dans Obsidian (propriétés du front matter, callouts repliables, tableaux, tâches cochables, `==surlignage==`, `#tags`, notes de bas de page, formules `$…$`, diagrammes Mermaid, code coloré, images locales et `![[intégrations]]`, commentaires `%%…%%` masqués).
 - **Mode édition** : aperçu en direct, comme Obsidian : titres, gras, surlignage, liens, `#tags`, cases à cocher cliquables, citations et callouts restent mis en forme ; les marques Markdown (`#`, `**`, `==`…) n'apparaissent que là où se trouve le curseur. Désactivable (Paramètres, ou menu « … » de l'onglet) pour revenir au Markdown brut coloré. Enregistrement automatique après une seconde (désactivable). `Ctrl+E` bascule entre les deux modes en gardant sous les yeux le texte qu'on lisait. Entrée continue la liste, la tâche ou la citation ; sur un élément vide, elle en sort.
+- **Commentaires `%%…%%`** : masqués en lecture, grisés et toujours visibles en édition, pour garder sous les yeux ses notes de travail (« avant : … », consignes) sans qu'elles apparaissent dans le rendu final.
+- **Marque-pages** : le bouton « Poser le marque-page » de la barre de gauche marque l'endroit atteint dans la lecture (la ligne du curseur, ou le haut de l'écran en lecture) ; à la réouverture, la note s'affiche en haut puis défile jusqu'à lui. Le bouton « Ajouter un repère » signale autant de passages que voulu (à revoir, importants), avec une note facultative. En lecture, un clic droit sur un paragraphe pose l'un ou l'autre. Une icône les montre dans la marge (un clic pour les modifier ou les retirer) et une petite liste à droite de la note permet d'y aller. Ils sont rangés dans la note elle-même, en commentaires d'Obsidian (`%%📌%%`, `%%🚩 note%%`), invisibles en lecture : ils suivent la note d'un ordinateur à l'autre.
 - **Repli des titres et des listes**, dans les deux modes : la flèche à gauche d'un titre replie sa section (un `###` dans un `##`, etc.), celle d'un élément de liste replie ses sous-éléments. Les replis sont retenus pour chaque note ; « Tout replier » et « Tout déplier » sont dans le menu « … » de l'onglet.
 - **Nouvelle note** : clic droit sur un dossier du panneau de fichiers (ou bouton en haut du panneau), taper le nom, Entrée. `Ctrl+N` fait de même en laissant choisir l'emplacement.
 - **Zoom du contenu** (la note, pas l'interface) : `Ctrl` + `+` / `-` / `0`, Ctrl + molette, pincement du trackpad ou du pavé tactile, menu « … » de l'onglet, et menu « Présentation » sur Mac. Le pourcentage est retenu et s'affiche dans la barre d'état.
@@ -40,6 +42,16 @@ Vitrum n'est pas signé : le message du système au premier lancement et les ét
 - Un fichier modifié par une autre application est rechargé ; s'il a aussi des modifications non enregistrées, Vitrum demande quelle version garder.
 - Les fins de ligne (CRLF ou LF) et le BOM UTF-8 d'origine sont conservés à l'enregistrement.
 - Les liens entre notes ne sont pas un objectif, mais un `[[wikilink]]` s'ouvre quand la note est trouvée (à côté du fichier, ou dans le coffre Obsidian s'il y en a un au-dessus).
+
+## Assistants IA (Claude, Codex…)
+
+Pour qu'un assistant écrive des notes au format de Vitrum (surlignage, surligneurs colorés, callouts, commentaires `%%`, marque-pages à préserver…), Vitrum fournit un guide au format **skill** de la norme ouverte [Agent Skills](https://agentskills.io), lue par Claude Code, Codex et de nombreux autres outils : **[skills/vitrum/SKILL.md](skills/vitrum/SKILL.md)**.
+
+- **Depuis Vitrum** : Paramètres › Assistants IA › « Copier le guide » (à coller dans une conversation) ou « Enregistrer la skill… » (pour Claude Code, pour Codex, ou dans un autre dossier).
+- **À la main** : placer le fichier dans un dossier `vitrum`, lui-même dans le dossier des skills de l'assistant : `~/.claude/skills/vitrum/SKILL.md` pour Claude Code, `~/.agents/skills/vitrum/SKILL.md` pour Codex.
+- **Sans installation** : indiquer à l'assistant que les notes sont lues avec Vitrum et lui donner le lien de ce dépôt.
+
+L'assistant y apprend aussi à poser lui-même des repères (`%%🚩 chiffre à vérifier%%`) sur les passages à relire : ils apparaissent dans la liste des marque-pages.
 
 ## Raccourcis
 

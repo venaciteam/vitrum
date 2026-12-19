@@ -58,6 +58,8 @@ export const api = {
   resolveLink: (from: string | null, href: string) => call<string | null>('resolve_link', { from, href }),
   listDir: (path: string) => call<DirEntry[]>('list_dir', { path }),
   defaultAppStatus: () => call<DefaultAppStatus>('default_app_status'),
+  /** Skill pour les assistants IA : `claude`, `codex` ou un dossier ; renvoie le fichier écrit. */
+  installSkill: (target: string, content: string) => call<string>('install_skill', { target, content }),
   openDefaultAppSettings: () => call<void>('open_default_app_settings'),
 };
 

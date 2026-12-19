@@ -135,6 +135,21 @@ pub fn create(path: &Path, exclusive: bool) -> Result<(), String> {
     }
 }
 
+/// Enregistre la skill pour les assistants IA dans un dossier de skills : `<dossier>/vitrum/SKILL.md`
+/// (dossiers créés au besoin, version précédente remplacée). Dossier `vitrum` choisi lui-même : le
+/// fichier va directement dedans.
+pub fn install_skill(base: &Path, content: &str) -> Result<PathBuf, String> {
+    let dir = if base.file_name().is_some_and(|n| n.eq_ignore_ascii_case("vitrum")) {
+        base.to_path_buf()
+    } else {
+        base.join("vitrum")
+    };
+    fs::create_dir_all(&dir).map_err(|e| io_error(&dir, e))?;
+    let path = dir.join("SKILL.md");
+    fs::write(&path, content).map_err(|e| io_error(&path, e))?;
+    Ok(path)
+}
+
 /// Dossiers et notes d'un dossier, dossiers d'abord, sans les éléments cachés.
 pub fn list_dir(dir: &Path) -> Result<Vec<DirEntry>, String> {
     let read = fs::read_dir(dir).map_err(|e| io_error(dir, e))?;
@@ -218,6 +233,18 @@ mod tests {
         let d = decode(b"a\nb\n");
         assert!(!d.bom && !d.crlf);
         assert_eq!(encode(&d.content, d.crlf, d.bom), b"a\nb\n".to_vec());
+    }
+
+    #[test]
+    fn install_skill_in_its_folder() {
+        let base = std::env::temp_dir().join(format!("vitrum-skill-{}", std::process::id()));
+        let path = install_skill(&base.join("skills"), "v1").unwrap();
+        assert_eq!(path, base.join("skills").join("vitrum").join("SKILL.md"));
+        // Nouvelle version : remplace la précédente ; dossier `vitrum` choisi : pas de sous-dossier.
+        let again = install_skill(&base.join("skills").join("vitrum"), "v2").unwrap();
+        assert_eq!(again, path);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "v2");
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

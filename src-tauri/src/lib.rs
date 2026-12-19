@@ -140,6 +140,19 @@ fn open_default_app_settings() -> Result<(), String> {
     platform::open_settings()
 }
 
+/// Skill pour les assistants IA (skills/vitrum/SKILL.md). `target` : `claude` (~/.claude/skills,
+/// Claude Code), `codex` (~/.agents/skills, Codex et la norme Agent Skills) ou un dossier choisi.
+#[tauri::command]
+async fn install_skill(target: String, content: String, app: AppHandle) -> Result<String, String> {
+    let home = || app.path().home_dir().map_err(|e| e.to_string());
+    let base = match target.as_str() {
+        "claude" => home()?.join(".claude").join("skills"),
+        "codex" => home()?.join(".agents").join("skills"),
+        dir => PathBuf::from(dir),
+    };
+    files::install_skill(&base, &content).map(|p| p.to_string_lossy().into_owned())
+}
+
 fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
     let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("Vitrum")
@@ -268,6 +281,7 @@ pub fn run() {
             list_dir,
             default_app_status,
             open_default_app_settings,
+            install_skill,
         ])
         .setup(|app| {
             let cwd = std::env::current_dir().unwrap_or_default();

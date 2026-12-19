@@ -15,6 +15,8 @@ import { Tab, type TabHost } from './tab';
 import { copyText, dropdown, el, iconButton, Menu, notice, openModal, settingRow, toggle } from './ui';
 import { Updater, type UpdateHost } from './updates';
 import { ZoomController, zoomKey, zoomLabel, type ZoomTarget } from './zoom';
+// Guide du format pour les assistants IA (norme Agent Skills), le même que sur GitHub.
+import skillText from '../skills/vitrum/SKILL.md?raw';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -717,6 +719,21 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
       content.append(defaultRow);
       void this.fillDefaultAppRow(defaultRow);
 
+      section('Assistants IA');
+      const skillButtons = el('div', 'setting-buttons');
+      const copyGuide = el('button', '', 'Copier le guide');
+      copyGuide.addEventListener('click', () => void copyText(skillText).then(() => notice('Guide copié : collez-le dans la conversation de votre assistant.', 3500)));
+      const saveSkill = el('button', 'mod-cta', 'Enregistrer la skill…');
+      saveSkill.addEventListener('click', () => this.skillMenu().showBelow(saveSkill, true));
+      skillButtons.append(copyGuide, saveSkill);
+      content.append(
+        settingRow(
+          'Guide pour les assistants IA',
+          'Explique à Claude, Codex ou un autre assistant ce que Vitrum affiche (surlignage, commentaires %%, marque-pages…), pour qu’il écrive des notes à son format. Au format « skill », à jour avec cette version de Vitrum.',
+          skillButtons,
+        ),
+      );
+
       section('Mises à jour');
       content.append(
         settingRow(
@@ -731,6 +748,27 @@ export class Workspace implements TabHost, ZoomTarget, UpdateHost {
       content.append(about);
       if (isTauri) void getVersion().then((v) => (about.textContent = `Vitrum ${v}`));
     });
+  }
+
+  /** « Enregistrer la skill… » : dans les dossiers lus par Claude Code et Codex, ou ailleurs. */
+  private skillMenu(): Menu {
+    const install = (target: string) =>
+      void api.installSkill(target, skillText).then(
+        (path) => notice(`Skill enregistrée : ${path}`, 7000),
+        (e) => notice(errorMessage(e), 7000),
+      );
+    return new Menu()
+      .addItem({ title: 'Pour Claude Code (~/.claude/skills)', icon: 'download', onClick: () => install('claude') })
+      .addItem({ title: 'Pour Codex (~/.agents/skills)', icon: 'download', onClick: () => install('codex') })
+      .addItem({
+        title: 'Dans un autre dossier…',
+        icon: 'folder-open',
+        onClick: async () => {
+          if (!isTauri) return install('C:\\Notes\\skills');
+          const picked = await openDialog({ directory: true, multiple: false, title: 'Dossier des skills de votre assistant' });
+          if (typeof picked === 'string') install(picked);
+        },
+      });
   }
 
   private async fillDefaultAppRow(container: HTMLElement): Promise<void> {

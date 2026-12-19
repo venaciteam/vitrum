@@ -47,6 +47,11 @@ export async function mockCall<T>(cmd: string, args: Record<string, unknown>): P
         ...notes.map((p) => ({ name: p.split('\\').pop() ?? p, path: p, isDir: false })),
       ] satisfies DirEntry[]);
     }
+    case 'install_skill': {
+      const target = String(args.target);
+      const base = target === 'claude' ? 'C:\\Users\\Démo\\.claude\\skills' : target === 'codex' ? 'C:\\Users\\Démo\\.agents\\skills' : target;
+      return r(`${base}\\vitrum\\SKILL.md`);
+    }
     case 'default_app_status':
       return r({ platform: 'windows', registered: false, isDefault: false } satisfies DefaultAppStatus);
     default:
