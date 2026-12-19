@@ -103,6 +103,17 @@ if ($Version -ne $VPkg -or $Version -ne $VCargo) {
 $Etiquette = "v$Version"
 Write-Host "    $Etiquette"
 
+Etape "Chemins de la machine retirés des programmes"
+# rustc écrit dans le programme les chemins des sources (messages d'erreur internes des crates) : le dossier
+# personnel devient /home, la copie de fabrication /build (rustc applique la dernière correspondance : le plus
+# précis en dernier). Changer ces options recompile une fois toutes les dépendances.
+$Perso = [Environment]::GetFolderPath("UserProfile")
+$Copie = (Resolve-Path $Cible).Path
+$Existantes = if ($env:CARGO_ENCODED_RUSTFLAGS) { @($env:CARGO_ENCODED_RUSTFLAGS -split [char]0x1f) }
+    elseif ($env:RUSTFLAGS) { @($env:RUSTFLAGS -split '\s+' | Where-Object { $_ }) } else { @() }
+$env:CARGO_ENCODED_RUSTFLAGS = (@($Existantes) + "--remap-path-prefix=$Perso=/home" + "--remap-path-prefix=$Copie=/build") -join [char]0x1f
+Write-Host "    $Perso -> /home, $Copie -> /build"
+
 Etape "Dépendances et tests du cœur (npm ci, cargo test)"
 npm ci --no-audit --no-fund; Verifier "npm ci"
 Push-Location src-tauri; cargo test --locked; Verifier "cargo test"; Pop-Location
@@ -119,6 +130,16 @@ if ($SansCle) {
 } else {
     npm run tauri build; Verifier "tauri build"
 }
+Etape "Contrôle : aucun chemin de la machine dans le programme"
+$Programme = "src-tauri\target\release\vitrum.exe"
+# Octet pour octet (Latin-1) : les chemins y sont écrits en ASCII.
+$Contenu = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes((Resolve-Path $Programme).Path))
+foreach ($c in $Perso, ($Perso -replace '\\', '/'), $Copie, ($Copie -replace '\\', '/')) {
+    $n = [regex]::Matches($Contenu, [regex]::Escape($c), "IgnoreCase").Count
+    if ($n) { Arreter "« $c » figure $n fois dans $Programme : chemins de la machine non retirés" }
+}
+Write-Host "    aucun chemin de $Perso ni de $Copie"
+
 $Exe = Get-ChildItem src-tauri\target\release\bundle\nsis\*-setup.exe -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $Exe) { Arreter "aucun installateur dans src-tauri\target\release\bundle\nsis" }
 Copy-Item $Exe.FullName (Join-Path $Sortie $Fichier) -Force
