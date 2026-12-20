@@ -40,6 +40,7 @@ import { continueMarkup } from './lists';
 import { linkClicks, livePreview, plainBrackets } from './livepreview';
 import { hashtagTag, highlightTag, obsidianSyntax } from './mdsyntax';
 import { settings } from './settings';
+import { textChanges } from './textdiff';
 
 /** Marque les changements venus du disque (pas une saisie : pas d'enregistrement). */
 export const fromDisk = Annotation.define<boolean>();
@@ -562,20 +563,8 @@ export function refreshLivePreview(view: EditorView): void {
 
 /** Remplace le texte par la version du disque en ne touchant que ce qui diffère. */
 export function applyDiskText(view: EditorView, text: string): void {
-  const old = view.state.doc.toString();
-  if (old === text) return;
-  let start = 0;
-  while (start < old.length && start < text.length && old[start] === text[start]) start++;
-  let endOld = old.length;
-  let endNew = text.length;
-  while (endOld > start && endNew > start && old[endOld - 1] === text[endNew - 1]) {
-    endOld--;
-    endNew--;
-  }
-  view.dispatch({
-    changes: { from: start, to: endOld, insert: text.slice(start, endNew) },
-    annotations: fromDisk.of(true),
-  });
+  const changes = textChanges(view.state.doc.toString(), text);
+  if (changes.length) view.dispatch({ changes, annotations: fromDisk.of(true) });
 }
 
 /** Première ligne visible dans le conteneur qui fait défiler l'éditeur. */

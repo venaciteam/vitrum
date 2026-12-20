@@ -29,6 +29,7 @@ import { headingsOf } from './outline';
 import { basename, dirname, stem } from './paths';
 import { elementForLine, enhance, findHeading, lineAtY, scrollToElement, yForLine } from './reader';
 import { settings, type Mode } from './settings';
+import { textChanges } from './textdiff';
 import { el, Menu, notice, openModal } from './ui';
 
 export interface TabHost {
@@ -520,18 +521,9 @@ export class Tab {
 
   private setText(next: string): void {
     if (this.editor) {
-      const doc = this.editor.state.doc;
       // Modification d'utilisateur (annulable), qui déclenche onEdit().
-      let start = 0;
-      const old = doc.toString();
-      while (start < old.length && old[start] === next[start]) start++;
-      let endOld = old.length;
-      let endNew = next.length;
-      while (endOld > start && endNew > start && old[endOld - 1] === next[endNew - 1]) {
-        endOld--;
-        endNew--;
-      }
-      this.editor.dispatch({ changes: { from: start, to: endOld, insert: next.slice(start, endNew) } });
+      const changes = textChanges(this.editor.state.doc.toString(), next);
+      if (changes.length) this.editor.dispatch({ changes });
     } else {
       this.text = next;
       this.onEdit();
