@@ -174,6 +174,8 @@ Perdre la clé ne casse rien, mais les copies déjà installées ne pourront plu
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Venacity
+Vitrum est un logiciel libre et gratuit, sous licence [GPL v3 ou ultérieure](LICENSE). © 2026 Venacity
+
+Les versions publiées jusqu'à la 0.6.1 l'ont été sous licence MIT et le restent.
 
 Vitrum s'appuie sur [Tauri](https://tauri.app), [comrak](https://github.com/kivikakk/comrak), [CodeMirror](https://codemirror.net), [Mermaid](https://mermaid.js.org), [KaTeX](https://katex.org), [highlight.js](https://highlightjs.org) et [Lucide](https://lucide.dev), chacun sous sa propre licence libre.

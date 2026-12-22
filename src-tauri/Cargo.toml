@@ -2,6 +2,7 @@
 name = "vitrum"
 version = "0.6.1"
 description = "Lecteur et editeur Markdown"
+license = "GPL-3.0-or-later"
 edition = "2021"
 
 [lib]

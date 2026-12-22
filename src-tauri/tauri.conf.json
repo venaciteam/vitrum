@@ -31,6 +31,9 @@
     "category": "Productivity",
     "shortDescription": "Lecteur et éditeur Markdown",
     "longDescription": "Lit et modifie des fichiers Markdown façon Obsidian, où qu'ils soient sur le disque.",
+    "resources": {
+      "../LICENSE": "LICENSE.txt"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

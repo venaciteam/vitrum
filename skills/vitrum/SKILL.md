@@ -1,7 +1,7 @@
 ---
 name: vitrum
 description: Écrire, corriger et mettre en forme des notes Markdown (.md) lues et modifiées avec Vitrum, lecteur-éditeur de Markdown façon Obsidian. Donne la syntaxe que Vitrum affiche (surlignage, surligneurs colorés, callouts, cases à cocher, liens [[…]], propriétés, formules, diagrammes Mermaid), les commentaires %%…%% invisibles en lecture et les marque-pages %%📌%% / %%🚩%% à préserver ou à poser. À utiliser quand quelqu'un dit travailler ses fichiers .md avec Vitrum, ou quand une note contient %%📌 ou %%🚩.
-license: MIT
+license: GPL-3.0-or-later
 metadata:
   author: Venacity
   homepage: https://github.com/venaciteam/vitrum
