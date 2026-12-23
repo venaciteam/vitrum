@@ -1,6 +1,17 @@
-# Vitrum
+<p align="center">
+  <img src="assets/logo/vitrum-512.png" alt="Logo de Vitrum" width="112">
+</p>
 
-**Vos notes Markdown, belles à lire et simples à écrire.** Windows et macOS. Site : **[vitrum.vena.city](https://vitrum.vena.city)**.
+<h1 align="center">Vitrum</h1>
+
+<p align="center">
+  <strong>Vos notes Markdown, belles à lire et simples à écrire.</strong><br>
+  Windows et macOS
+</p>
+
+<p align="center">
+  <a href="https://vitrum.vena.city"><strong>vitrum.vena.city</strong></a>
+</p>
 
 Vitrum ouvre n'importe quel fichier `.md` du disque, sans coffre ni import : un double-clic sur la note suffit. Le mode lecture affiche la note comme Obsidian (propriétés, callouts, tâches, formules, diagrammes…). Le mode édition garde la note mise en forme, comme l'aperçu en direct d'Obsidian, et enregistre au fil de l'eau.
 
@@ -31,7 +42,7 @@ Vitrum n'est pas signé : le message du système au premier lancement et les ét
 ## Ce que fait Vitrum
 
 - **Mode lecture** : rendu final comme dans Obsidian (propriétés du front matter, callouts repliables, tableaux, tâches cochables, `==surlignage==`, `#tags`, notes de bas de page, formules `$…$`, diagrammes Mermaid, code coloré, images locales et `![[intégrations]]`, commentaires `%%…%%` masqués).
-- **Mode édition** : aperçu en direct, comme Obsidian : titres, gras, surlignage, liens, `#tags`, cases à cocher cliquables, citations et callouts restent mis en forme ; les marques Markdown (`#`, `**`, `==`…) n'apparaissent que là où se trouve le curseur. Désactivable (Paramètres, ou menu « … » de l'onglet) pour revenir au Markdown brut coloré. Enregistrement automatique après une seconde (désactivable). `Ctrl+E` bascule entre les deux modes en gardant sous les yeux le texte qu'on lisait. Entrée continue la liste, la tâche ou la citation ; sur un élément vide, elle en sort.
+- **Mode édition** : aperçu en direct, comme Obsidian : titres, gras, surlignage, liens, `#tags`, cases à cocher cliquables, citations et callouts restent mis en forme ; les marques Markdown (`#`, `**`, `==`…) n'apparaissent que là où se trouve le curseur. Désactivable (Paramètres, ou menu « … » de l'onglet) pour revenir au Markdown brut coloré. Enregistrement automatique après une seconde (désactivable). `Ctrl+E` bascule entre les deux modes en gardant sous les yeux le texte en cours de lecture. Entrée continue la liste, la tâche ou la citation ; sur un élément vide, elle en sort.
 - **Commentaires `%%…%%`** : masqués en lecture, grisés et toujours visibles en édition, pour garder sous les yeux ses notes de travail (« avant : … », consignes) sans qu'elles apparaissent dans le rendu final.
 - **Marque-pages** : le bouton « Poser le marque-page » de la barre de gauche marque l'endroit atteint dans la lecture (la ligne du curseur, ou le haut de l'écran en lecture) ; à la réouverture, la note s'affiche en haut puis défile jusqu'à lui. Le bouton « Ajouter un repère » signale autant de passages que voulu (à revoir, importants), avec une note facultative. En lecture, un clic droit sur un paragraphe pose l'un ou l'autre. Une icône les montre dans la marge (un clic pour les modifier ou les retirer) et une petite liste à droite de la note permet d'y aller. Ils sont rangés dans la note elle-même, en commentaires d'Obsidian (`%%📌%%`, `%%🚩 note%%`), invisibles en lecture : ils suivent la note d'un ordinateur à l'autre.
 - **Repli des titres et des listes**, dans les deux modes : la flèche à gauche d'un titre replie sa section (un `###` dans un `##`, etc.), celle d'un élément de liste replie ses sous-éléments. Les replis sont retenus pour chaque note ; « Tout replier » et « Tout déplier » sont dans le menu « … » de l'onglet.
@@ -168,7 +179,7 @@ Vitrum n'installe une mise à jour que si elle est signée par la clé dont la p
 
 - **PC** : chiffrée par Windows pour la session courante, dans `%LOCALAPPDATA%\venacity-build\cles\vitrum-maj.dpapi`. `publier.ps1` la lit.
 - **Mac** : dans le trousseau, service `vitrum-maj`, compte `vitrum`. `publier.sh` la lit.
-- **Copie de secours** : dans un gestionnaire de mots de passe, d'où on la recopie sur une machine neuve.
+- **Copie de secours** : dans un gestionnaire de mots de passe, d'où elle se recopie sur une machine neuve.
 
 Perdre la clé ne casse rien, mais les copies déjà installées ne pourront plus se mettre à jour seules : il faudrait une nouvelle clé et une installation à la main. Sans clé, `--essai` / `-Essai` fabrique quand même, sans fichier de mise à jour.
 
