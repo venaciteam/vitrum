@@ -129,6 +129,8 @@ Vitrum ne collecte rien et n'envoie rien à son auteur. Il n'a pas de serveur, e
 
 Les bugs et les idées sont les bienvenus dans les [issues](../../issues) du dépôt (un compte GitHub est nécessaire, et une issue est publique). Indiquer la version de Vitrum (Paramètres) et le système, et, si possible, joindre une petite note qui reproduit le problème.
 
+Sans compte GitHub, ou pour un message privé : contact@vena.city.
+
 ## Pour développer
 
 Prérequis : [Rust](https://rustup.rs) et [Node.js](https://nodejs.org) 20 ou plus récent. Sur Mac, il faut aussi les outils en ligne de commande d'Xcode (`xcode-select --install`). Windows 11 fournit déjà WebView2.
